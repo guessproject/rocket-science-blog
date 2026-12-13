@@ -15,6 +15,7 @@ A blog about astrodynamics, dynamical systems, estimation and orbit determinatio
    topic: estimation        # astrodynamics | dynamical-systems | estimation | orbit-determination
    level: intermediate      # basic | intermediate | advanced
    inShort: "Plain-language summary shown at the top for readers who skip the maths."
+   notebook: Observation_and_Estimation/04-Regression_Lines_and_Least_Squares.ipynb  # optional companion notebook
    tags: [statistics]
    draft: true              # drafts show in `npm run dev` but are not published
    ---
@@ -35,27 +36,34 @@ npm run build    # production build in dist/
 
 ## Editorial plan
 
-| # | Topic | Level | Article |
-|---|---|---|---|
-| 1 | Astrodynamics | 🟢 | Why doesn't a satellite fall? *(draft)* |
-| 2 | Astrodynamics | 🟢 | Kepler's laws and the six orbital elements |
-| 3 | Astrodynamics | 🟡 | Vis-viva, Δv and the Hohmann transfer |
-| 4 | Astrodynamics | 🟡 | Perturbations: J2, drag, Sun-synchronous orbits |
-| 5 | Astrodynamics | 🔴 | Restricted three-body problem, Lagrange points, halo and NRHO orbits |
-| 6 | Astrodynamics | 🔴 | Patched conics, porkchop plots and gravity assists |
-| 7 | Dynamical systems | 🟢 | What is a state space? |
-| 8 | Dynamical systems | 🟡 | Linear systems: eigenvalues, stability, the state transition matrix |
-| 9 | Dynamical systems | 🟡 | Linearising a nonlinear system (and when it is not enough) |
-| 10 | Dynamical systems | 🔴 | Equilibria, stable/unstable manifolds and chaos, with orbital examples |
-| 11 | Estimation | 🟢 | The uncertainty of a measurement: the normal distribution |
-| 12 | Estimation | 🟡 | Least squares, from line fitting to weighted least squares |
-| 13 | Estimation | 🟡 | Covariance and error ellipses |
-| 14 | Estimation | 🔴 | The Kalman filter, step by step |
-| 15 | Estimation | 🔴 | EKF and UKF: estimating nonlinear systems |
-| 16 | Orbit determination | 🟡 | What we measure: range, range-rate, angles, GNSS |
-| 17 | Orbit determination | 🟡 | Initial orbit determination: Gauss and Gibbs methods |
-| 18 | Orbit determination | 🔴 | Batch least squares for an orbit |
-| 19 | Orbit determination | 🔴 | Sequential orbit determination with the EKF |
-| 20 | Orbit determination | 🔴 | Case study: navigating a cislunar or interplanetary mission |
+Each article is the accessible, intuition-first companion of a notebook in
+[Rocket Science Fundamentals](https://github.com/guessproject/Rocket-Science-Fundamentals), which holds the full derivations and code.
 
-Suggested publishing order alternates topics: 1, 7, 11, 2, 8, 12, …
+| # | Topic | Level | Article | Companion notebook |
+|---|---|---|---|---|
+| 1 | Astrodynamics | 🟢 | Why doesn't a satellite fall? *(draft)* | Astrodynamics/01 Two-Body Problem |
+| 2 | Astrodynamics | 🟢 | Kepler's laws and the six orbital elements | Astrodynamics/02 Orbital Elements |
+| 3 | Astrodynamics | 🟡 | The rocket equation, Δv and the Hohmann transfer | Astrodynamics/05, 06 |
+| 4 | Astrodynamics | 🟡 | Earth isn't a sphere: J2, perturbations and TLEs | Astrodynamics/03, 04 |
+| 5 | Astrodynamics | 🟡 | Rendezvous and docking: the HCW equations | Astrodynamics/10 |
+| 6 | Astrodynamics | 🔴 | Patched conics, Lambert and porkchop plots to Mars | Astrodynamics/07, 08 |
+| 7 | Astrodynamics | 🔴 | Orbiting the Moon: lumpy gravity and frozen orbits | Astrodynamics/09 |
+| 8 | Astrodynamics | 🔴 | Three-body problem, Lagrange points and the Jacobi constant | Astrodynamics/11 |
+| 9 | Dynamical systems | 🟢 | What is a state? Linear and nonlinear systems | Dynamic_Systems/02 |
+| 10 | Dynamical systems | 🟡 | How computers solve equations: Newton, Euler, Runge-Kutta | Dynamic_Systems/01 |
+| 11 | Dynamical systems | 🟡 | Stability from eigenvalues | Dynamic_Systems/03 |
+| 12 | Dynamical systems | 🔴 | The state transition matrix of an orbit | Dynamic_Systems/04 |
+| 13 | Estimation | 🟢 | The estimation problem: forward, inverse, observability | Observation_and_Estimation/01 |
+| 14 | Estimation | 🟢 | Mean, variance and the normal distribution | Observation_and_Estimation/02 |
+| 15 | Estimation | 🟡 | Random walks and Gauss-Markov processes | Observation_and_Estimation/03 |
+| 16 | Estimation | 🟡 | Least squares, from line fitting to sensor fusion | Observation_and_Estimation/04, 06 |
+| 17 | Estimation | 🔴 | Least squares for nonlinear systems | Observation_and_Estimation/07 |
+| 18 | Estimation | 🔴 | The Kalman filter, step by step | Observation_and_Estimation/08, 09 |
+| 19 | Estimation | 🔴 | The extended Kalman filter: tracking a ship | Observation_and_Estimation/10 |
+| 20 | Orbit determination | 🟡 | What is orbit determination? | Orbit_Determination/01 |
+| 21 | Orbit determination | 🟡 | What we measure: range, Doppler, angles, GPS | Orbit_Determination/04, 06, 07 |
+| 22 | Orbit determination | 🔴 | Forces that matter: geopotential, third bodies, SRP, drag | Orbit_Determination/03 |
+| 23 | Orbit determination | 🔴 | Batch least squares for an orbit | Orbit_Determination/02 |
+| 24 | Orbit determination | 🔴 | Process noise: modelling what we don't know | Orbit_Determination/05 |
+
+Suggested publishing order alternates topics: 1, 9, 13, 2, 14, 3, …

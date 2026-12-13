@@ -3,6 +3,7 @@ import Base from './Base.astro';
 import LevelBadge from '../components/LevelBadge.astro';
 import { TOPICS } from '../data/topics';
 import { url } from '../data/url';
+import { NOTEBOOKS_REPO } from '../data/site';
 
 const { entry } = Astro.props;
 const d = entry.data;
@@ -22,5 +23,11 @@ const fmt = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', m
       <p>{d.inShort}</p>
     </aside>
     <slot />
+    {d.notebook && (
+      <aside class="notebook">
+        <strong>Go deeper with code</strong>
+        <p>The full derivation and runnable Python examples are in the companion notebook: <a href={`${NOTEBOOKS_REPO}/blob/main/${d.notebook}`}>{d.notebook.split('/').pop()!.replace('.ipynb', '').replace(/_/g, ' ')}</a>.</p>
+      </aside>
+    )}
   </article>
 </Base>

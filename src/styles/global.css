@@ -39,6 +39,8 @@ h2 { margin-top: 2.5rem; }
 .article { max-width: var(--maxw); margin: 0 auto; }
 .article h1 { font-size: 2rem; margin-top: .5rem; }
 .in-short { border-left: 4px solid var(--accent-2); background: var(--bg-2); padding: .8rem 1rem; border-radius: 0 8px 8px 0; margin: 1.5rem 0 2rem; }
+.notebook { border: 1px solid var(--border); background: var(--bg-2); padding: .8rem 1rem; border-radius: 8px; margin: 2.5rem 0 0; }
+.notebook p { margin: .3rem 0 0; }
 .in-short p { margin: .3rem 0 0; }
 .article img, .article figure svg { max-width: 100%; height: auto; }
 .article figure svg { width: 22rem; }
