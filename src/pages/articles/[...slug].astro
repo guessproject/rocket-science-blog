@@ -8,6 +8,6 @@ export async function getStaticPaths() {
   return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 ---
-<Article entry={entry}><Content /></Article>
+<Article entry={entry} headings={headings}><Content /></Article>

@@ -5,12 +5,17 @@ import { TOPICS } from '../data/topics';
 import { url } from '../data/url';
 import { NOTEBOOKS_REPO } from '../data/site';
 
-const { entry } = Astro.props;
+const { entry, headings = [] } = Astro.props;
+const toc = headings.filter((h: { depth: number }) => h.depth === 2);
 const d = entry.data;
 const topic = TOPICS.find((t) => t.id === d.topic)!;
 const fmt = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 ---
 <Base title={d.title} description={d.description}>
+  <div class="article-wrap">
+  {toc.length > 2 && (
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ol>{toc.map((h: { slug: string; text: string }) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol></nav>
+  )}
   <article class="article">
     <p class="meta">
       <a href={url(`topics/${topic.id}/`)}>{topic.title}</a>
@@ -30,4 +35,5 @@ const fmt = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', m
       </aside>
     )}
   </article>
+  </div>
 </Base>

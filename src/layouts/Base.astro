@@ -1,5 +1,8 @@
 ---
 import 'katex/dist/katex.min.css';
+import '@fontsource-variable/source-serif-4';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
 import '../styles/global.css';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../data/site';
 import { TOPICS } from '../data/topics';
@@ -22,6 +25,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={url('rss.xml')} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
+    <script is:inline>
+      // Apply the saved or system theme before first paint to avoid a flash.
+      (function () {
+        var t = localStorage.getItem('theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
   </head>
   <body>
     <header class="site-header">
@@ -31,6 +42,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         <a href={url('paths/')}>Paths</a>
         <a href={url('glossary/')}>Glossary</a>
         <a href={url('about/')}>About</a>
+        <button class="theme-toggle" type="button" aria-label="Switch between light and dark theme" title="Light / dark">
+          <span class="icon-sun" aria-hidden="true">☀</span><span class="icon-moon" aria-hidden="true">☾</span>
+        </button>
       </nav>
     </header>
     <main>
@@ -39,5 +53,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <footer class="site-footer">
       <p>© {new Date().getFullYear()} {SITE_TITLE} · <a href={url('rss.xml')}>RSS</a></p>
     </footer>
+    <script is:inline>
+      document.querySelector('.theme-toggle').addEventListener('click', function () {
+        var t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = t;
+        localStorage.setItem('theme', t);
+      });
+    </script>
   </body>
 </html>
