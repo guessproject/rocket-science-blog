@@ -1,0 +1,147 @@
+---
+title: "Changing orbit: the rocket equation and where to burn"
+description: "Every orbit change costs propellant. The rocket equation tells you how much, and a few simple rules tell you where to fire the engine to pay as little as possible."
+pubDate: 2026-12-13
+topic: astrodynamics
+level: intermediate
+inShort: "To change orbit, a spacecraft changes its velocity by firing its engine. The rocket equation links that velocity change, Δv, to the propellant burned, and it is unforgiving: the mass needed grows exponentially. To save propellant, burn along the direction of motion where you are fastest (usually at periapsis) to change size and shape, and where you are slowest (usually at apoapsis) to tilt the orbit plane."
+notebook: Astrodynamics/05-Orbital_Maneuvers.ipynb
+tags: [manoeuvres, delta-v, rocket-equation, oberth-effect, plane-change, low-thrust]
+draft: true
+---
+
+import { Image } from 'astro:assets';
+import rocket from '../../assets/maneuvers/rocket-equation.svg';
+import frame from '../../assets/maneuvers/frame.svg';
+import inplane from '../../assets/maneuvers/inplane.svg';
+import oberth from '../../assets/maneuvers/oberth.svg';
+import planeChange from '../../assets/maneuvers/plane-change.svg';
+import whereToBurn from '../../assets/maneuvers/where-to-burn.svg';
+
+So far our orbits have been left alone, drifting only under the pull of a [slightly squashed Earth](../earth-is-not-a-sphere-j2/). Real missions need to go somewhere else: from a parking orbit to geostationary altitude, from the Earth to the Moon, from one orbit plane to another. To do that, a spacecraft has a single tool: changing its velocity by firing an engine.
+
+## The rocket equation
+
+A rocket moves forward by throwing mass backwards. In 1903 Konstantin Tsiolkovsky worked out how the velocity change, $\Delta v$, depends on how much mass is thrown away:
+
+$$
+\Delta v = v_e \ln\frac{m_0}{m_f} = I_{sp}\, g_0 \ln\frac{m_0}{m_f}
+$$
+
+Here $m_0$ is the mass before the burn, $m_f$ the mass after it, and $v_e$ the speed of the exhaust gases. Engineers often quote the **specific impulse** $I_{sp} = v_e / g_0$, measured in seconds, where $g_0 = 9.81\ \text{m/s}^2$: the higher it is, the more efficient the engine.
+
+Turned around, the equation gives the propellant needed:
+
+$$
+\Delta m = m_0\left(1 - e^{-\Delta v / v_e}\right)
+$$
+
+<figure>
+  <Image src={rocket} alt="Line chart of the propellant fraction needed versus delta-v up to 10 km/s for engines with specific impulse 300, 450 and 3000 seconds; going from low Earth orbit to geostationary orbit, about 4.3 km/s, takes 76, 62 and 13 percent of the initial mass" />
+</figure>
+
+The exponential is what makes spaceflight hard. Going from a low orbit to geostationary orbit takes about 4.3 km/s. With a typical storable-propellant engine ($I_{sp} \approx 300$ s), three quarters of the spacecraft must be propellant. An electric thruster, with ten times the specific impulse, needs only about 13 %, but its thrust is tiny, so the same change takes months instead of minutes.
+
+Notice that thrust does not appear in the rocket equation. It only sets how long the burn takes: $\Delta t = \Delta m / \dot m$, with mass flow $\dot m = F / v_e$ for an engine of thrust $F$.
+
+That is why mission designers count everything in $\Delta v$. It is the "currency" of spaceflight: a mission is a list of manoeuvres, each with its price in m/s, and the rocket equation converts the total into kilograms.
+
+## Impulsive manoeuvres and the local frame
+
+A chemical engine typically burns for minutes while an orbit lasts hours, so in early design we treat each burn as **impulsive**: the velocity jumps instantly while the position stays the same.
+
+$$
+\{x, y, z, v_x^-, v_y^-, v_z^-\} \;\longrightarrow\; \{x, y, z, v_x^+, v_y^+, v_z^+\}
+$$
+
+The direction of the burn is described in a frame attached to the spacecraft:
+
+<figure>
+  <Image src={frame} alt="Local orbital frame at the spacecraft: radial direction away from the Earth, along-track direction in the direction of motion, normal direction out of the orbit plane, and the in-plane thrust angle alpha measured from along-track towards radial" />
+</figure>
+
+- **R**, radial: away from the centre of the Earth;
+- **C**, along-track (circumferential): in the orbit plane, roughly in the direction of motion;
+- **N**, normal: perpendicular to the orbit plane, along the angular momentum.
+
+A burn with no N component is **in-plane** and can only change the size, shape and orientation of the orbit within its plane. A burn with an N component is **out-of-plane** and also tilts or turns the plane.
+
+## In-plane manoeuvres
+
+The most useful rule of thumb in orbital mechanics: **a burn changes the orbit on the opposite side**. Fire along-track (prograde) and the point half an orbit away rises; fire against the motion (retrograde) and it drops. The point where you burned stays where it is, because the position doesn't jump.
+
+<figure>
+  <Image src={inplane} alt="Two circular orbits: a prograde burn at one point raises the opposite side into an ellipse, a retrograde burn lowers it" />
+</figure>
+
+This is how a satellite climbs from low orbit to geostationary altitude: one burn to stretch the orbit into an ellipse that reaches 35 786 km, a second one at the top to round it off. That two-burn recipe, the Hohmann transfer, is the subject of the next article.
+
+### The Oberth effect: burn where you are fast
+
+Where along the orbit should you burn? The kinetic energy gained per kilogram from a velocity change $\Delta v$ is
+
+$$
+\Delta E_k = \tfrac{1}{2}(v + \Delta v)^2 - \tfrac{1}{2}v^2 = v\,\Delta v + \tfrac{1}{2}\Delta v^2 .
+$$
+
+The first term grows with the speed $v$ you already have. The same burn, costing the same propellant, adds far more energy when the spacecraft is moving fast.
+
+<figure>
+  <Image src={oberth} alt="Bar chart of kinetic energy gained by a 100 metres per second burn at different starting speeds: 0.005 megajoules per kilogram at rest, 0.107 at 1 km/s, 0.312 at 3.1 km/s, 0.771 at 7.7 km/s and 1.02 at 10.2 km/s" />
+</figure>
+
+This is the **Oberth effect**, described by the rocket pioneer Hermann Oberth in the 1920s. In practice it means burning at **periapsis** to change energy, which is why escape burns towards the Moon or the planets are made close to the Earth, at the lowest point of the orbit.
+
+## Out-of-plane manoeuvres
+
+Changing the orbit plane means turning the velocity vector. If the speed stays the same and the plane rotates by an angle $\delta$, the velocity change is the base of an isosceles triangle:
+
+$$
+\Delta v = 2v\sin\frac{\delta}{2}
+$$
+
+<figure>
+  <Image src={planeChange} alt="Vector triangle of a plane change: two equal velocity vectors separated by an angle delta and the delta-v vector joining their tips" />
+</figure>
+
+The thrust must point at $90° + \delta/2$ from the original velocity, slightly backwards, so that the speed does not change. And the cost is high: at ISS speed, tilting the orbit by just 1° costs 134 m/s.
+
+Here the rule is the opposite of the Oberth effect: since $\Delta v$ is proportional to $v$, plane changes are cheapest where the spacecraft is **slowest**, at apoapsis. A geostationary satellite launched from Cape Canaveral must remove a 28.5° tilt. Doing it in low orbit would cost 3.8 km/s; doing it at geostationary altitude costs about 1.5 km/s, and combining it with the final circularisation burn brings the total for the whole trip to about 4.3 km/s.
+
+### Where along the orbit?
+
+A normal burn generally changes both the inclination $i$ and the RAAN $\Omega$. Two special places separate them:
+
+<figure>
+  <Image src={whereToBurn} alt="Inclined orbit over the equatorial plane with the ascending and descending nodes marked as places to change only inclination, and the northernmost and southernmost points marked as places to change only the RAAN" />
+</figure>
+
+- At the **nodes**, where the orbit crosses the equator, a normal burn changes **only the inclination**.
+- At the **northernmost and southernmost points**, where the velocity is parallel to the equator, it changes **only the RAAN**.
+
+These come from the Gauss form of the planetary equations, below: the change in $i$ goes with $\cos u$ and the change in $\Omega$ with $\sin u$, where $u$ is the argument of latitude.
+
+## Low thrust: steering instead of kicking
+
+Electric thrusters push gently for weeks, so the impulsive picture no longer works. Instead, we describe how a small, continuous acceleration $f$ changes each orbital element. Pointing the thrust with an in-plane angle $\alpha$ and an out-of-plane angle $\beta$, its components are
+
+$$
+f_R = f\cos\beta\sin\alpha,\qquad f_C = f\cos\beta\cos\alpha,\qquad f_N = f\sin\beta,
+$$
+
+and the **Gauss planetary equations** give the rates. Two examples, with $h$ the angular momentum and $r$ the distance from the Earth:
+
+$$
+\dot a = \frac{2a^2}{h}\,f\cos\beta\left(e\sin\theta\sin\alpha + \frac{p}{r}\cos\alpha\right),
+\qquad
+\dot i = \frac{r}{h}\,f\sin\beta\cos u .
+$$
+
+In-plane thrust ($\beta = 0$) drives $a$, $e$ and $\omega$; out-of-plane thrust ($\beta = \pm 90°$) drives $i$ and $\Omega$. Low-thrust mission design is the art of choosing $\alpha$ and $\beta$ along the orbit to reach the target with the least propellant. The companion notebook lists the full set of equations.
+
+## Key takeaways
+
+- The rocket equation, $\Delta v = v_e \ln(m_0/m_f)$, makes propellant needs grow exponentially with $\Delta v$; mission costs are counted in $\Delta v$.
+- A burn changes the orbit on the opposite side: prograde raises it, retrograde lowers it.
+- Change energy where you are fast (periapsis, Oberth effect); change the plane where you are slow (apoapsis).
+- Burn at the nodes to change only $i$, at the extreme latitudes to change only $\Omega$.
