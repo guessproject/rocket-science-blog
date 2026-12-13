@@ -1,0 +1,11 @@
+---
+// Embeds an interactive studio page from public/studio/<name>/ with a link to open it full screen.
+import { url } from '../data/url';
+interface Props { name: string; title: string; height?: number }
+const { name, title, height = 640 } = Astro.props;
+const src = url(`studio/${name}/`);
+---
+<figure class="studio">
+  <iframe src={src} title={title} loading="lazy" style={`height:${height}px`} allow="fullscreen; autoplay"></iframe>
+  <figcaption>{title} · <a href={src} target="_blank" rel="noopener">open full screen ↗</a></figcaption>
+</figure>

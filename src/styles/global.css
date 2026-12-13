@@ -120,3 +120,7 @@ th, td { border: 1px solid var(--border); padding: .4rem .7rem; }
 .glossary dt { font-weight: 600; margin-top: 1.1rem; }
 .glossary .sym { margin-left: .6rem; font-weight: 400; color: var(--accent-2); }
 .glossary dd { margin: .2rem 0 0; color: var(--muted); }
+
+/* Interactive studio embeds */
+.article figure.studio { margin: 2rem 0; }
+.studio iframe { width: 100%; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2); display: block; }
