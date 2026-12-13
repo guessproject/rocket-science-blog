@@ -1,0 +1,132 @@
+---
+title: "The Earth is not a sphere: J2 and the orbits it makes possible"
+description: "The Earth's equatorial bulge slowly turns every orbit. Mission designers don't fight it: they use it to build Sun-synchronous, Molniya and frozen orbits."
+pubDate: 2026-12-13
+topic: astrodynamics
+level: intermediate
+inShort: "The Earth is about 21 km wider at the equator than pole to pole, and its mass is not spread evenly. The biggest effect, called J2, makes every inclined orbit slowly turn around the Earth's axis and makes the ellipse rotate within its plane. With the right altitude and inclination these drifts become useful: an orbit that follows the Sun all year, one whose apogee never moves, and one whose shape stays frozen."
+notebook: Astrodynamics/04-Effects_of_Non-Spherical_Earth.ipynb
+tags: [perturbations, j2, geoid, sun-synchronous, molniya, frozen-orbits]
+draft: true
+---
+
+import { Image } from 'astro:assets';
+import ellipsoid from '../../assets/j2/ellipsoid.svg';
+import harmonics from '../../assets/j2/harmonics.svg';
+import nodal from '../../assets/j2/nodal.svg';
+import apsidal from '../../assets/j2/apsidal.svg';
+import sso from '../../assets/j2/sso.svg';
+
+In the [previous article](../kepler-and-orbital-elements/) six fixed numbers described an orbit forever. That is only true around a perfect sphere. The real Earth is a little squashed and a little lumpy, and that changes the orbital elements slowly but steadily. The surprise is that this "imperfection" is one of the most useful tools in mission design.
+
+## Sphere, ellipsoid, geoid
+
+Already in the late 1600s Newton and Huygens argued that a spinning Earth should bulge at the equator. It does. A much better model than a sphere is an **oblate ellipsoid**: an ellipse rotated around its short axis, defined by two numbers, such as the equatorial radius $a$ and the **flattening**
+
+$$
+f = \frac{a - b}{a},
+$$
+
+where $b$ is the polar radius. The WGS 84 ellipsoid used by GPS has $a = 6\,378.137$ km and $1/f = 298.257223563$, so $b = 6\,356.752$ km.
+
+<figure>
+  <Image src={ellipsoid} alt="A sphere and an oblate ellipsoid, with equatorial radius a, polar radius b, and the difference between geocentric and geodetic latitude" />
+</figure>
+
+The bulge also splits the idea of latitude in two. **Geocentric latitude** is measured from the centre of the Earth. **Geodetic latitude** is the angle of the local vertical, the direction a plumb line hangs, and it is the one used on maps.
+
+Go one step further and you reach the **geoid**: the shape the oceans would take if they covered the whole planet, the surface on which gravity's potential is the same everywhere. Because the Earth's mass is unevenly distributed, the geoid rises and dips by up to about 100 m relative to the ellipsoid. Missions such as GRACE and GOCE have mapped it to the centimetre.
+
+## Describing lumpy gravity
+
+For a sphere the gravitational potential is just $\mu / r$. For the real Earth we add correction terms, written as a sum of **spherical harmonics**:
+
+$$
+U(r, \phi, \lambda) = \frac{\mu}{r}\left[1 + \sum_{l=2}^{\infty}\sum_{m=0}^{l}\left(\frac{R_e}{r}\right)^{l} P_{lm}(\sin\phi)\left(C_{lm}\cos m\lambda + S_{lm}\sin m\lambda\right)\right]
+$$
+
+Here $\phi$ is latitude, $\lambda$ longitude, $P_{lm}$ the associated Legendre functions and $C_{lm}$, $S_{lm}$ coefficients measured from satellite tracking. The **degree** $l$ sets how fine the features are; the **order** $m$ how they vary with longitude. Each term is a pattern of highs and lows over the globe, and there are three families:
+
+<figure>
+  <Image src={harmonics} alt="Three globes coloured by spherical harmonics: zonal harmonics form latitude bands, sectorial harmonics form longitude slices, tesseral harmonics form a checkerboard" />
+</figure>
+
+- **Zonal** ($m = 0$): bands of latitude, symmetric around the axis. They describe the bulge and the slight "pear shape" of the Earth.
+- **Sectorial** ($l = m$): slices of longitude, for example the slight ellipticity of the equator itself.
+- **Tesseral** (everything else): a checkerboard that captures regional features such as mountain ranges and ocean trenches.
+
+Modern models such as EGM2008 go up to degree and order 2 160. But one term dominates all the others by far. The zonal coefficient for $l = 2$ is called $J_2$ and has the value $J_2 \approx 1.0826 \times 10^{-3}$: it is the equatorial bulge, and it is about **400 times** larger than the next term, $J_3$.
+
+## What J2 does to an orbit
+
+Imagine a satellite on an inclined orbit. Every time it crosses the equator, the extra mass of the bulge pulls it slightly towards the equatorial plane. The orbit behaves like a spinning top: rather than flattening, its plane slowly **precesses** around the Earth's axis. When the effect is averaged over each revolution, $a$, $e$ and $i$ stay the same and two elements drift steadily.
+
+### The orbit plane turns: nodal regression
+
+The right ascension of the ascending node changes at a rate
+
+$$
+\dot\Omega = -\frac{3}{2}\,J_2\left(\frac{R_e}{p}\right)^{2} n\cos i, \qquad p = a(1 - e^2),\quad n = \sqrt{\frac{\mu}{a^3}}.
+$$
+
+<figure>
+  <Image src={nodal} alt="Line chart of nodal regression rate in degrees per day versus inclination for circular orbits at 400, 800 and 1500 km; negative below 90 degrees, positive above, with the Sun-synchronous rate of +0.99 degrees per day marked" />
+</figure>
+
+For prograde orbits ($i < 90°$) the node moves **westward**; for retrograde orbits it moves eastward; polar orbits don't precess at all. The effect is stronger for low orbits. The ISS ($a \approx 6\,798$ km, $i = 51.6°$) sees its orbit plane turn by about **5° per day**, a full turn in about 73 days.
+
+### The ellipse turns: apsidal rotation
+
+The argument of periapsis also drifts:
+
+$$
+\dot\omega = \frac{3}{4}\,J_2\left(\frac{R_e}{p}\right)^{2} n\left(4 - 5\sin^2 i\right).
+$$
+
+<figure>
+  <Image src={apsidal} alt="Line chart of apsidal rotation rate in degrees per day versus inclination at 400, 800 and 1500 km; it is positive at low and high inclinations, negative in between, and crosses zero at 63.43 and 116.57 degrees" />
+</figure>
+
+The bracket vanishes when $\sin^2 i = 4/5$, at the **critical inclinations** $i = 63.43°$ and $116.57°$. There the ellipse stays put within its plane.
+
+## Turning a nuisance into a tool
+
+### Sun-synchronous orbits
+
+The Earth goes around the Sun once a year, so the direction of the Sun turns by about $0.9856°$ per day. If we choose $a$ and $i$ so that $\dot\Omega$ is exactly $+0.9856°$ per day, the orbit plane turns with the Sun and keeps the same angle to it all year.
+
+<figure>
+  <Image src={sso} alt="Top view of the Earth around the Sun in March, June, September and December; a Sun-synchronous orbit plane rotates to keep the same angle to the Sun while a plane fixed in space does not" />
+</figure>
+
+The satellite then passes over any given place at the same local solar time, with the same lighting, which is exactly what Earth observation and weather satellites need. Since $\dot\Omega$ must be positive, $\cos i$ must be negative: Sun-synchronous orbits are slightly **retrograde**. For a circular orbit
+
+$$
+\cos i = -\frac{2\,\dot\Omega_\text{SSO}\,a^{7/2}}{3\,J_2 R_e^2\sqrt{\mu}},
+$$
+
+which gives about $97.4°$ at 500 km and about $98.5°$ at 786 km, the altitude of the Sentinel-2 satellites (their actual inclination, 98.6°, also accounts for small effects left out here).
+
+### Repeating ground tracks
+
+Choose the altitude so that the satellite completes a whole number of revolutions, $j$, in a whole number of days, $k$, and its ground track repeats exactly. The calculation must use the **nodal period**, the time between two equator crossings, and include the drift of $\Omega$, because both are slightly changed by $J_2$. Landsat 8, for example, repeats its pattern every 16 days. Combined with a Sun-synchronous orbit, this gives the same view, under the same light, at regular intervals.
+
+### Critical inclination: Molniya orbits
+
+High-latitude countries are poorly served by geostationary satellites, which sit over the equator. The Soviet answer was the **Molniya** orbit: very eccentric ($e \approx 0.74$), with a 12-hour period and the apogee high above the northern hemisphere ($\omega = 270°$), where the satellite spends most of each orbit. To stop $J_2$ from rotating the apogee away, the inclination is set to the critical value, **63.4°**.
+
+### Frozen orbits
+
+The much smaller $J_3$ term, the "pear shape", slowly changes eccentricity and argument of periapsis together. By choosing $\omega = 90°$ and a specific small eccentricity,
+
+$$
+e_\text{frozen} = -\frac{1}{2}\,\frac{J_3}{J_2}\,\frac{R_e}{a}\,\sin i,
+$$
+
+the two effects balance and $e$ and $\omega$ stop changing on average. With $J_3 \approx -2.53 \times 10^{-6}$, a 786 km Sun-synchronous orbit gives $e_\text{frozen} \approx 0.001$. The satellite then passes over each latitude at the same altitude every time, which keeps images and altimetry data consistent. Orbits at the critical inclination, such as Molniya, are frozen too.
+
+## Key takeaways
+
+- The Earth is an oblate, slightly lumpy body; its gravity is described with spherical harmonics, and $J_2$, the equatorial bulge, dominates.
+- $J_2$ makes the orbit plane precess ($\dot\Omega$) and the ellipse rotate within it ($\dot\omega$), faster for low orbits.
+- Choosing altitude and inclination well turns these drifts into features: Sun-synchronous orbits (about 98°), critical-inclination orbits (63.4°) and frozen orbits.
