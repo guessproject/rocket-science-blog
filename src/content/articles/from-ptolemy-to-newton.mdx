@@ -1,0 +1,105 @@
+---
+title: "From Ptolemy to Newton: how we learned how the sky moves"
+description: "Two thousand years of ideas, observations and arguments that turned planetary motion into a science and made spaceflight possible."
+pubDate: 2026-12-13
+topic: astrodynamics
+level: basic
+inShort: "For about 1 400 years, astronomers placed the Earth at the centre and explained the planets with circles on circles. Copernicus moved the Sun to the centre, Galileo's telescope gave the evidence, Kepler found that orbits are ellipses, and Newton showed that one force, gravity, explains it all. The same laws still guide every spacecraft today."
+tags: [history, ptolemy, copernicus, galileo, kepler, newton]
+draft: true
+---
+
+import { Image } from 'astro:assets';
+import timeline from '../../assets/history/timeline.svg';
+import ptolemy from '../../assets/history/ptolemy.svg';
+import copernicus from '../../assets/history/copernicus.svg';
+import retrograde from '../../assets/history/retrograde.svg';
+import galileo from '../../assets/history/galileo.svg';
+import kepler from '../../assets/history/kepler.svg';
+import newton from '../../assets/history/newton.svg';
+
+When a mission team plans a trajectory to the Moon or to Mars today, they use equations written more than three centuries ago. Getting to those equations took almost two thousand years. Along the way, people had to give up the idea that the Earth stands still at the centre of everything, accept that perfect circles are not what the sky is made of, and invent a new kind of physics.
+
+This is the story of how that happened, in five steps.
+
+<figure>
+  <Image src={timeline} alt="Timeline: Ptolemy around 150 AD, Copernicus 1543, Kepler 1609 to 1619, Galileo 1610, Newton 1687, Sputnik 1957" />
+</figure>
+
+## The problem: planets that walk backwards
+
+Watch the sky over a few months and most things behave nicely: the stars turn together, the Sun and the Moon move steadily against them. The planets are different. *Planet* comes from the Greek for "wanderer": they drift against the stars, and every so often they slow down, stop, move **backwards** for a few weeks, and then resume their usual path. This is called **retrograde motion**, and any model of the sky has to explain it.
+
+## Ptolemy: circles on circles (c. 150 AD)
+
+Claudius Ptolemy worked in Alexandria, in Roman Egypt. His great book, known today by its Arabic name *Almagest*, collected centuries of Greek astronomy into a single mathematical system.
+
+Ptolemy's starting points were those of his time: the Earth is at rest at the centre of the universe, and heavenly bodies move in circles at steady speeds. To produce the backward loops, he made each planet ride on a small circle, the **epicycle**, whose centre in turn travels along a large circle around the Earth, the **deferent**.
+
+<figure>
+  <Image src={ptolemy} alt="Ptolemaic model: a planet moves on an epicycle whose centre moves along a deferent around the Earth; the resulting path has small loops" />
+  <figcaption>When the planet is on the inner side of its epicycle, it moves backwards relative to the deferent: a loop.</figcaption>
+</figure>
+
+To match observations, Ptolemy added refinements, such as placing the Earth slightly off the centre of the deferent and introducing the *equant*, a point from which the motion looks uniform. The result was complicated, but it worked: it could predict planetary positions well enough to be used for about 1 400 years. It is worth remembering that a model can be wrong about the world and still be useful.
+
+## Copernicus: the Sun at the centre (1543)
+
+The idea that the Earth might move was not new. Aristarchus of Samos had suggested it in the 3rd century BC. But it was Nicolaus Copernicus, a Polish canon and astronomer, who worked it out mathematically. His book *De revolutionibus orbium coelestium* (*On the Revolutions of the Heavenly Spheres*) was published in 1543, the year he died.
+
+<figure>
+  <Image src={copernicus} alt="Copernican system: Mercury, Venus, Earth with the Moon, Mars, Jupiter and Saturn on circular orbits around the Sun" />
+</figure>
+
+Putting the Sun at the centre gave a natural order to the planets: the further from the Sun, the longer the time to complete an orbit. And it explained retrograde motion without any extra machinery. The Earth, on an inner orbit, moves faster than Mars. When it overtakes Mars, Mars appears to slide backwards against the distant stars, just as a slower car seems to move backwards when you overtake it on the motorway.
+
+<figure>
+  <Image src={retrograde} alt="Retrograde motion explained: lines of sight from the Earth to Mars at seven moments; projected on the sky, Mars moves forward, backward between positions 3 and 5, then forward again" />
+</figure>
+
+Copernicus still assumed circular orbits, so his model also needed small epicycles and was not more accurate than Ptolemy's. What it offered was a simpler, more coherent picture. Proof would have to wait for better observations.
+
+## Galileo: looking through a telescope (1610)
+
+In 1609 Galileo Galilei, a professor in Padua, built his own telescope and pointed it at the sky. What he saw, published in 1610 in *Sidereus Nuncius* (*The Starry Messenger*), changed the debate.
+
+<figure>
+  <Image src={galileo} alt="Galileo's observations: Jupiter with four moons changing position over six nights; Venus phases from a large crescent to a small almost full disc" />
+</figure>
+
+- **Four moons orbiting Jupiter.** Night after night, four small "stars" changed position around Jupiter. They were moons going around it. So not everything in the sky goes around the Earth.
+- **The phases of Venus.** Venus shows a full cycle of phases, like the Moon, and looks much larger as a crescent than when nearly full. In Ptolemy's system Venus always stays between the Earth and the Sun, so it could never appear full. The observations only make sense if Venus orbits the Sun.
+
+Galileo also studied how bodies fall and move on Earth, and laid the groundwork for the idea of inertia: an object keeps moving unless something acts on it. His public defence of the Copernican system, *Dialogue Concerning the Two Chief World Systems* (1632), led to his trial by the Roman Inquisition in 1633 and to house arrest for the rest of his life.
+
+## Kepler: the orbits are ellipses (1609–1619)
+
+At the same time, in Prague, Johannes Kepler was working with the most precise naked-eye observations ever made, collected over decades by the Danish astronomer Tycho Brahe. Kepler tried for years to fit the orbit of Mars with circles. His best circular model still disagreed with Tycho's data by 8 arcminutes, about a quarter of the width of the full Moon. Kepler trusted the data, abandoned the circles, and found three laws:
+
+1. **Planets move on ellipses, with the Sun at one focus.**
+2. **A line from the Sun to a planet sweeps equal areas in equal times**, so a planet moves faster when it is close to the Sun.
+3. **The square of a planet's orbital period is proportional to the cube of the size of its orbit** (its semi-major axis).
+
+<figure>
+  <Image src={kepler} alt="Kepler's laws: an ellipse with the Sun at one focus; two shaded sectors of equal area, one short and wide near the Sun, one long and thin far from it" />
+</figure>
+
+The first two appeared in *Astronomia nova* (1609), the third in *Harmonices Mundi* (1619). With them, planetary positions could be predicted far better than ever before, without a single epicycle. But Kepler's laws describe *how* the planets move, not *why*.
+
+## Newton: one law for the apple and the Moon (1687)
+
+The answer came from Isaac Newton. In 1687, encouraged and funded by his friend Edmond Halley, he published the *Philosophiæ Naturalis Principia Mathematica*. In it he stated his three laws of motion and the law of universal gravitation: every mass attracts every other mass with a force that grows with the masses and decreases with the **square of the distance**.
+
+Newton tested the idea with the Moon. An apple near the ground falls about 4.9 m in its first second. The Moon is about 60 Earth radii away, so if gravity weakens with the square of distance, it should pull the Moon $60^2 = 3\,600$ times more weakly. In one second the Moon should then "fall" towards the Earth, away from the straight line it would otherwise follow, by about $4.9\ \text{m} / 3\,600 \approx 1.4\ \text{mm}$. That is exactly what the Moon's observed orbit requires.
+
+<figure>
+  <Image src={newton} alt="Newton's Moon test: an apple falls 4.9 metres in one second near the Earth; the Moon, 60 Earth radii away, falls 1.4 millimetres per second away from a straight line" />
+</figure>
+
+From his laws Newton could **derive** all three of Kepler's laws. He also showed that, depending on its speed, a body can move not only on an ellipse but also on a parabola or a hyperbola. The same force that drops an apple keeps the Moon in orbit and the planets around the Sun. In a text published after his death, Newton described a cannon on a mountain firing faster and faster until the cannonball goes all the way around the Earth: the first description of an artificial satellite.
+
+## From Newton to Sputnik
+
+Newton's laws had to wait 270 years for that cannonball. On 4 October 1957, Sputnik 1 became the first artificial satellite, and astrodynamics became an engineering discipline. Today we add refinements that Newton could not know about: the Earth's uneven gravity field, the pressure of sunlight, the effects of relativity. But the core of every trajectory to the Moon, to Mars or beyond is still his law of gravitation and Kepler's ellipses.
+
+The next articles on this site start exactly from there: why a satellite doesn't fall, Kepler's laws in detail, and the six numbers that describe any orbit.
