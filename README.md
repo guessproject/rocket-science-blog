@@ -1,4 +1,4 @@
-# Orbits & Estimates
+# Rocket Science Fundamentals (blog)
 
 A blog about astrodynamics, dynamical systems, estimation and orbit determination, for space enthusiasts and students. Built with [Astro](https://astro.build) and published on GitHub Pages.
 
