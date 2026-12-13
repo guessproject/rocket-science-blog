@@ -8,7 +8,7 @@ export const PATHS = [
     blurb: 'No prior knowledge needed. From "why doesn\'t it fall?" to your first orbit transfer.',
     steps: [
       { slug: 'why-satellites-dont-fall', title: 'Why doesn\'t a satellite fall?' },
-      { slug: 'kepler-and-orbital-elements', title: 'Kepler\'s laws and the six orbital elements' },
+      { slug: 'kepler-and-orbital-elements', title: 'Six numbers for an orbit: the orbital elements' },
       { slug: 'vis-viva-delta-v-hohmann', title: 'Vis-viva, Δv and the Hohmann transfer' },
     ],
   },

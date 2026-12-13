@@ -1,0 +1,143 @@
+---
+title: "Six numbers for an orbit: the orbital elements"
+description: "Position and velocity tell a computer where a satellite is. The six orbital elements tell a human what its orbit looks like."
+pubDate: 2026-12-13
+topic: astrodynamics
+level: intermediate
+inShort: "Any orbit around the Earth can be described with six numbers. Two give its size and shape (semi-major axis a and eccentricity e), three give its orientation in space (inclination i, right ascension of the ascending node Ω, argument of periapsis ω), and one says where the satellite is along the orbit (true anomaly θ). They carry the same information as position and velocity, but you can read them at a glance."
+notebook: Astrodynamics/02-Orbital_Elements_Representation.ipynb
+tags: [orbital-elements, kepler, reference-frames, kepler-equation]
+draft: true
+---
+
+import { Image } from 'astro:assets';
+import shape from '../../assets/elements/shape.svg';
+import orientation from '../../assets/elements/orientation.svg';
+import anomalies from '../../assets/elements/anomalies.svg';
+import gallery from '../../assets/elements/gallery.svg';
+
+In the [first article](../why-satellites-dont-fall/) we only looked at circular orbits drawn on a flat page. Real orbits are ellipses, tilted and turned in three-dimensional space. How do we pin one down exactly? It turns out that **six numbers** are always enough.
+
+## Two ways to say the same thing
+
+To predict where a satellite will go, it is enough to know, at one instant, **where it is** and **how fast it is moving, in which direction**. That means three coordinates of position and three of velocity: six numbers, the **state vector**.
+
+$$
+\mathbf{x} = \begin{bmatrix} x & y & z & \dot x & \dot y & \dot z \end{bmatrix}^\mathsf{T}
+$$
+
+Here is the International Space Station at one moment, written both ways:
+
+| State vector | | Orbital elements | |
+|---|---|---|---|
+| $x$ | −1 463 km | $a$ (semi-major axis) | 6 795 km |
+| $y$ | −4 766 km | $e$ (eccentricity) | 0.0005 |
+| $z$ | 4 612 km | $i$ (inclination) | 51.64° |
+| $\dot x$ | 5.377 km/s | $\Omega$ (RAAN) | 120° |
+| $\dot y$ | −4.559 km/s | $\omega$ (argument of periapsis) | 90° |
+| $\dot z$ | −3.003 km/s | $\theta$ (true anomaly) | 30° |
+
+Both columns describe exactly the same orbit, and one can be converted into the other. The state vector is what a computer integrates step by step. The column on the right is what an engineer reads: "an almost circular orbit, about 420 km up, tilted 51.6° to the equator". That column is made of the **Keplerian** (or classical) **orbital elements**.
+
+## First, a reference frame
+
+Numbers need a reference. For Earth orbits the usual choice is the **geocentric equatorial frame**:
+
+- the origin is the centre of the Earth;
+- the $XY$ plane is the Earth's **equatorial plane**;
+- the $Z$ axis points to the **north pole**;
+- the $X$ axis points towards the **vernal equinox**, the direction of the Sun at the March equinox as seen from the Earth.
+
+This frame does not rotate with the Earth: it stays fixed with respect to the distant stars. That makes it an **inertial** frame, where Newton's laws hold without extra "fictitious" forces. The standard version used in practice is called **J2000**, after the date its axes are defined at (1 January 2000, 12:00).
+
+## Size and shape: a and e
+
+The first two elements describe the ellipse itself, as if it were drawn on a sheet of paper.
+
+<figure>
+  <Image src={shape} alt="Four orbits with the same semi-major axis and eccentricities 0, 0.4, 0.7 and 0.9, all with the Earth at one focus; periapsis and apoapsis are marked" />
+</figure>
+
+- The **semi-major axis** $a$ is half the longest diameter of the ellipse. It sets the size of the orbit and, through Kepler's third law, its period:
+  $$
+  T = 2\pi\sqrt{\frac{a^3}{\mu}}
+  $$
+- The **eccentricity** $e$ says how stretched the ellipse is: $e = 0$ is a circle, values close to 1 give long, thin ellipses. The closest and farthest points from the Earth, **periapsis** and **apoapsis** (perigee and apogee for Earth orbits), are at
+  $$
+  r_p = a(1 - e), \qquad r_a = a(1 + e).
+  $$
+
+Orbits with $e \ge 1$ are not closed: $e = 1$ is a parabola and $e > 1$ a hyperbola, the path of a spacecraft escaping the Earth or flying past a planet.
+
+## Orientation: i, Ω and ω
+
+Now we need to place that ellipse in space. Three angles are enough.
+
+<figure>
+  <Image src={orientation} alt="Three-dimensional view of a tilted elliptical orbit: the equatorial plane, the orbit plane, the line of nodes, the ascending node, the periapsis and the satellite, with the angles i, RAAN, argument of periapsis and true anomaly" />
+  <figcaption>The part of the orbit below the equator is dashed.</figcaption>
+</figure>
+
+- The **inclination** $i$ is the angle between the orbit plane and the equatorial plane. $i = 0°$ is an equatorial orbit, $i = 90°$ a polar orbit. Above 90° the satellite goes around "backwards", against the Earth's rotation (a **retrograde** orbit).
+- A tilted orbit crosses the equator at two points, the **nodes**. At the **ascending node** the satellite crosses heading north. The **right ascension of the ascending node** $\Omega$ (RAAN) is the angle, measured in the equatorial plane, from the $X$ axis to the ascending node. Inclination and RAAN together fix the orbit plane.
+- The **argument of periapsis** $\omega$ is the angle, measured inside the orbit plane, from the ascending node to the periapsis. It says which way the ellipse points within its plane.
+
+A useful mental picture: $\Omega$ turns the orbit plane around the north pole, $i$ tilts it, and $\omega$ spins the ellipse within the tilted plane.
+
+## Position along the orbit: the anomalies
+
+The sixth element says where the satellite is right now. The most natural choice is the **true anomaly** $\theta$: the angle at the Earth between the periapsis and the satellite. With it, the distance from the Earth's centre is given by the orbit equation:
+
+$$
+r = \frac{a(1 - e^2)}{1 + e\cos\theta}
+$$
+
+There is a catch: $\theta$ does not grow steadily in time. By Kepler's second law the satellite races through periapsis and crawls near apoapsis. So astronomers use two helper angles.
+
+<figure>
+  <Image src={anomalies} alt="Construction of the eccentric anomaly: a circle drawn around the ellipse, a vertical line from the satellite to the circle, and the angle E at the centre, compared with the true anomaly theta measured at the Earth" />
+</figure>
+
+- The **mean anomaly** $M$ is the angle an imaginary satellite would have if it moved at constant speed with the same period. It grows uniformly: $M = n\,t$, where $n = \sqrt{\mu / a^3}$ is the **mean motion** and $t$ the time since periapsis.
+- The **eccentric anomaly** $E$ is a geometric go-between. Draw a circle around the ellipse, go vertically from the satellite to the circle, and measure that point's angle from the **centre** of the ellipse.
+
+They are tied together by **Kepler's equation** and by a simple relation between $E$ and $\theta$:
+
+$$
+M = E - e\sin E, \qquad \tan\frac{\theta}{2} = \sqrt{\frac{1 + e}{1 - e}}\,\tan\frac{E}{2}.
+$$
+
+Going from $\theta$ to the time is direct. Going the other way, "where will the satellite be in 40 minutes?", means solving Kepler's equation for $E$, which has no closed-form solution. It is solved numerically, usually with Newton's method. The companion notebook works through both directions.
+
+## When elements break down
+
+Some angles stop making sense in special orbits:
+
+- In a **circular orbit** ($e = 0$) there is no periapsis, so $\omega$ and $\theta$ are undefined. We use their sum instead, the **argument of latitude** $u = \omega + \theta$, measured from the ascending node.
+- In an **equatorial orbit** ($i = 0$) there are no nodes, so $\Omega$ and $\omega$ are undefined. We use the **longitude of periapsis** $\varpi = \Omega + \omega$.
+
+This matters in practice, because geostationary satellites and many low orbits are almost circular and almost equatorial. Software that propagates orbits often switches to **equinoctial elements**, a different set of six numbers built from combinations of the Keplerian ones that never become undefined (except for exactly retrograde equatorial orbits).
+
+## Real orbits, read at a glance
+
+<figure>
+  <Image src={gallery} alt="ISS, GPS, Molniya and geostationary orbits drawn to scale around the Earth, with their elements" />
+  <figcaption>The ISS orbit hugs the Earth: at this scale it is barely outside the planet.</figcaption>
+</figure>
+
+| Orbit | $a$ | $e$ | $i$ | What the elements tell you |
+|---|---|---|---|---|
+| ISS | 6 795 km | 0.0005 | 51.6° | Low and circular, about 93 minutes per orbit |
+| Sun-synchronous (e.g. Sentinel-2) | 7 165 km | 0.001 | 98.6° | Slightly retrograde: Earth's bulge turns the plane to follow the Sun |
+| GPS | 26 560 km | 0.01 | 55° | Medium altitude, two orbits per day |
+| Molniya | 26 600 km | 0.74 | 63.4° | Very stretched, $\omega = 270°$: long hours above the northern hemisphere |
+| Geostationary | 42 164 km | ≈ 0 | ≈ 0° | One orbit per sidereal day, seems fixed in the sky |
+
+The special values are not accidents. 63.4° is the "critical inclination" at which the Earth's bulge stops rotating the ellipse within its plane, so a Molniya apogee stays high above the northern hemisphere. 98.6° is what makes a sun-synchronous orbit work. Both effects come from perturbations, the topic of a future article.
+
+## Key takeaways
+
+- Six numbers define an orbit: position and velocity, or the six orbital elements.
+- $a$ and $e$ give size and shape, $i$, $\Omega$ and $\omega$ the orientation, and the anomaly the position along the orbit.
+- The mean anomaly grows uniformly in time; Kepler's equation $M = E - e\sin E$ links it to the real position.
+- Circular and equatorial orbits need special elements, because some angles become undefined.
