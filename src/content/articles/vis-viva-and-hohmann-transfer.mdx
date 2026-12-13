@@ -1,0 +1,141 @@
+---
+title: "Vis-viva, Δv and the Hohmann transfer"
+description: "One equation gives the speed anywhere on an orbit. Combine it with the idea of Δv and you get the cheapest way to move between two circular orbits, the transfer Walter Hohmann described in 1925."
+pubDate: 2026-12-13
+topic: astrodynamics
+level: intermediate
+inShort: "The vis-viva equation gives a spacecraft's speed from just two numbers: its distance from the planet and the size of its orbit. Moving between two circular orbits then becomes simple arithmetic: compare the speed you have with the speed you need, and the difference is the Δv you must pay. The Hohmann transfer does it with two prograde burns and half an ellipse touching both orbits. From low orbit to geostationary it costs about 3.9 km/s and takes just over five hours."
+notebook: Astrodynamics/06-Transfer_Orbits.ipynb
+tags: [vis-viva, delta-v, hohmann-transfer, bi-elliptic, plane-change, geo]
+draft: true
+---
+
+import { Image } from 'astro:assets';
+import visViva from '../../assets/hohmann/vis-viva.svg';
+import hohmann from '../../assets/hohmann/hohmann.svg';
+import bielliptic from '../../assets/hohmann/hohmann-vs-bielliptic.svg';
+import planeSplit from '../../assets/hohmann/plane-change-split.svg';
+
+In the [previous article](../orbital-manoeuvres/) we saw that $\Delta v$ is the currency of spaceflight and that a prograde burn raises the opposite side of the orbit. Now we put a price on it. To know how much a trip between two orbits costs, we only need one more tool: an equation that tells us how fast a spacecraft moves at any point of its orbit.
+
+## The vis-viva equation
+
+On a Keplerian orbit nothing pushes or brakes the spacecraft, so its energy is conserved. Per unit mass, the energy is kinetic plus potential:
+
+$$
+\varepsilon = \frac{v^2}{2} - \frac{\mu}{r}
+$$
+
+where $r$ is the distance from the centre of the planet and $\mu = GM$ its gravitational parameter (398 600 km³/s² for the Earth). The remarkable fact is that this energy depends only on the size of the orbit, its semi-major axis $a$:
+
+$$
+\varepsilon = -\frac{\mu}{2a}
+$$
+
+Put the two together and you get the **vis-viva equation**, the "living force" of the 17th-century physicists:
+
+$$
+v = \sqrt{\mu\left(\frac{2}{r} - \frac{1}{a}\right)}
+$$
+
+<figure>
+  <Image src={visViva} alt="An elliptical orbit with velocity arrows: the arrow is longest at periapsis, close to the Earth, and shortest at apoapsis, far from it, as the vis-viva equation predicts" />
+</figure>
+
+It says a lot in one line:
+
+- **Close to the planet you are fast, far away you are slow.** This is Kepler's second law seen from the speed side.
+- On a **circular orbit** $r = a$ everywhere, and the speed is constant: $v_c = \sqrt{\mu/r}$. At 300 km altitude that is 7.73 km/s; at geostationary altitude only 3.07 km/s.
+- Let $a \to \infty$ and you get the **escape speed**, $v_{esc} = \sqrt{2\mu/r} = \sqrt{2}\,v_c$. A spacecraft in low orbit needs "only" 41 % more speed to leave the Earth for good.
+- The speed does not depend on the eccentricity or on the direction of motion. Two spacecraft at the same distance on orbits of the same size have the same speed, whatever their shape.
+
+The last point is what makes transfer design so easy: give me a distance and the orbit I want, and vis-viva tells me the speed I need there.
+
+## Δv as a difference of speeds
+
+A burn along the direction of motion changes the speed but not the position. So if a spacecraft at distance $r$ is on an orbit of semi-major axis $a_\text{old}$ and wants to be on one with $a_\text{new}$, the price is simply
+
+$$
+\Delta v = \left|\,v_\text{new}(r) - v_\text{old}(r)\,\right|
+$$
+
+with both speeds from vis-viva at the same $r$. This works when the old and new velocities point the same way, which is the case for tangential burns, at periapsis or apoapsis. When the direction changes too, as in a plane change, we have to subtract vectors instead, and we'll come back to that at the end.
+
+## The Hohmann transfer
+
+How do you get from a circular orbit of radius $r_1$ to a bigger one of radius $r_2$, in the same plane? In 1925 the German engineer Walter Hohmann proposed the answer that is still the textbook baseline: use an ellipse that just touches both circles.
+
+<figure>
+  <Image src={hohmann} alt="Hohmann transfer: an inner circular orbit, an outer circular orbit and half an ellipse tangent to both; the first burn is at the periapsis on the inner orbit, the second at the apoapsis on the outer orbit" />
+</figure>
+
+1. **First burn ($\Delta v_1$).** On the inner orbit, fire prograde. The spacecraft is now at the periapsis of an ellipse whose apoapsis touches the outer orbit. Its semi-major axis is the average of the two radii, $a_t = (r_1 + r_2)/2$.
+2. **Coast.** Fly half an ellipse, with the engine off.
+3. **Second burn ($\Delta v_2$).** At apoapsis the spacecraft is on the outer circle but too slow to stay there (remember: slow when far). Fire prograde again to circularise.
+
+Applying vis-viva at each burn gives the two prices:
+
+$$
+\Delta v_1 = \sqrt{\frac{\mu}{r_1}}\left(\sqrt{\frac{2r_2}{r_1 + r_2}} - 1\right)
+\qquad
+\Delta v_2 = \sqrt{\frac{\mu}{r_2}}\left(1 - \sqrt{\frac{2r_1}{r_1 + r_2}}\right)
+$$
+
+and the time of flight is half the period of the transfer ellipse, from Kepler's third law:
+
+$$
+t_H = \pi\sqrt{\frac{a_t^3}{\mu}}
+$$
+
+To go down instead of up, run the film backwards: two retrograde burns, same amounts.
+
+### A worked example: low orbit to geostationary
+
+Take a circular parking orbit at 300 km altitude, $r_1 = 6\,678$ km, and the geostationary ring, $r_2 = 42\,164$ km.
+
+| | speed before | speed after | $\Delta v$ |
+|---|---|---|---|
+| burn 1, at 300 km | 7.73 km/s (circular) | 10.15 km/s (transfer periapsis) | **2.43 km/s** |
+| burn 2, at 35 786 km | 1.61 km/s (transfer apoapsis) | 3.07 km/s (circular) | **1.47 km/s** |
+
+The total is **3.89 km/s**, and the coast takes **5 h 16 min**. Notice the paradox: to end up *slower* (3.07 km/s instead of 7.73 km/s) we had to accelerate twice. The climb itself trades speed for altitude, exactly as a ball thrown upwards slows down.
+
+The same recipe works around the Sun. A Hohmann transfer from the Earth's orbit to Mars's takes about **259 days**, and it only works if Mars is in the right place when the spacecraft arrives: at departure Mars must lead the Earth by about 44°. That alignment comes back roughly every 26 months, which is why Mars missions launch in windows. We'll look at that in the interplanetary articles.
+
+## Is Hohmann always the cheapest?
+
+Among transfers with two tangential burns, yes. But with three burns there is a surprising alternative, the **bi-elliptic transfer**: first climb far *beyond* the target, to an intermediate radius $r_b$; there, where the spacecraft is very slow, a small burn raises the periapsis to $r_2$; finally fall back to $r_2$ and brake to circularise.
+
+<figure>
+  <Image src={bielliptic} alt="Line chart of total delta-v divided by initial circular speed versus radius ratio from 1 to 40: Hohmann peaks near ratio 15.6 and then decreases; bi-elliptic transfers become cheaper than Hohmann above a ratio of 11.94 in the limit of an infinitely far intermediate point" />
+</figure>
+
+Which one wins depends only on the ratio $r_2/r_1$:
+
+- below **11.94**, Hohmann is always cheaper;
+- above **15.58**, bi-elliptic is cheaper for any $r_b$ beyond the target;
+- in between, it depends on how far out $r_b$ is.
+
+Low orbit to geostationary is a ratio of about 6.3, firmly Hohmann territory. And even where bi-elliptic wins, the saving is a few percent at the cost of a much longer trip, so in practice it is rarely used.
+
+## Adding a plane change
+
+Real launches don't start in the equatorial plane. From Cape Canaveral the parking orbit is tilted by about 28.5°, and a geostationary satellite must end at 0°. Tilting a velocity $v$ by an angle $\Delta i$ costs $2v\sin(\Delta i/2)$, so, as we saw in the [manoeuvres article](../orbital-manoeuvres/), it should be done where the spacecraft is slow: at the apoapsis of the transfer, combined with the circularisation burn.
+
+Combining two velocity changes into one burn is cheaper than doing them separately, because vectors add with a cosine:
+
+$$
+\Delta v = \sqrt{v_\text{before}^2 + v_\text{after}^2 - 2\,v_\text{before}\,v_\text{after}\cos\Delta i}
+$$
+
+The notebook goes one step further: what if a small part of the tilt is done at the first burn as well?
+
+<figure>
+  <Image src={planeSplit} alt="Line chart of total delta-v for a LEO to GEO transfer with a 28.5 degree plane change, versus the part of the plane change done at the first burn; the minimum, 4.12 km/s, is at about 2.3 degrees, against 4.15 km/s doing it all at apogee" />
+</figure>
+
+For a parking orbit at $r_1 = 7\,000$ km, doing all 28.5° at apogee costs 4.15 km/s in total. Moving about 2.3° of the tilt to the first burn brings it down to 4.12 km/s. About 27 metres per second may not sound like much, but for a geostationary satellite it is more than half a year of north-south station keeping. At the first burn the spacecraft is fast, so a small tilt costs little extra there, while it relieves the expensive part of the second burn.
+
+## What's next
+
+Hohmann assumes we are free to wait for the right moment and to fly exactly half an orbit. When the time of flight is fixed, or the two positions are not on opposite sides, we need to solve **Lambert's problem**: find the orbit that joins two points in a given time. It is the second half of the notebook and the starting point for interplanetary trajectories.
