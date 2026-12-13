@@ -25,5 +25,9 @@ html = html.replace(old, 'const src = (String(clip.audio).startsWith("data:") ||
 old = 'theme: CONFIG.themeDefault === "dark" ? "dark" : "light",'
 assert html.count(old) == 1
 html = html.replace(old, 'theme: (() => { try { const t = localStorage.getItem("theme"); if (t === "dark" || t === "light") return t; } catch {} return CONFIG.themeDefault === "dark" ? "dark" : "light"; })(),')
+# Narrow embeds (e.g. inside an article column): keep the title readable next to the telemetry.
+extra = '@media (max-width: 920px) { .sd-top { grid-template-columns: minmax(150px, 1fr) minmax(0, 1.7fr); } .sd-telemetry { border-radius: 14px; } }\n'
+assert html.count('</style>') >= 1
+html = html.replace('</style>', extra + '</style>', 1)
 open(os.path.join(outdir, 'index.html'), 'w', encoding='utf-8').write(html)
 print('ok', len(html))
