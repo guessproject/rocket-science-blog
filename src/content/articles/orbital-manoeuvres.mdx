@@ -17,7 +17,6 @@ import inplane from '../../assets/maneuvers/inplane.svg';
 import oberth from '../../assets/maneuvers/oberth.svg';
 import planeChange from '../../assets/maneuvers/plane-change.svg';
 import whereToBurn from '../../assets/maneuvers/where-to-burn.svg';
-import Studio from '../../components/Studio.astro';
 
 So far our orbits have been left alone, drifting only under the pull of a [slightly squashed Earth](../earth-is-not-a-sphere-j2/). Real missions need to go somewhere else: from a parking orbit to geostationary altitude, from the Earth to the Moon, from one orbit plane to another. To do that, a spacecraft has a single tool: changing its velocity by firing an engine.
 
@@ -146,9 +145,3 @@ In-plane thrust ($\beta = 0$) drives $a$, $e$ and $\omega$; out-of-plane thrust 
 - A burn changes the orbit on the opposite side: prograde raises it, retrograde lowers it.
 - Change energy where you are fast (periapsis, Oberth effect); change the plane where you are slow (apoapsis).
 - Burn at the nodes to change only $i$, at the extreme latitudes to change only $\Omega$.
-
-## Try it yourself
-
-Follow a satellite from a parking orbit to geostationary orbit, burn by burn. Choose the launch site (Cape Canaveral, Kourou or Baikonur, each with its own starting inclination), decide where to remove the tilt, combine the plane change with the last burn, or try a bi-elliptic transfer, and watch the $\Delta v$ budget change. The studio starts from a 7 000 km parking orbit, so its numbers differ slightly from the ones above.
-
-<Studio name="orbital-maneuvers" title="Orbital manoeuvres studio: from parking orbit to GEO" height={680} />
