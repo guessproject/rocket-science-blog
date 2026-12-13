@@ -1,0 +1,26 @@
+---
+import Base from './Base.astro';
+import LevelBadge from '../components/LevelBadge.astro';
+import { TOPICS } from '../data/topics';
+import { url } from '../data/url';
+
+const { entry } = Astro.props;
+const d = entry.data;
+const topic = TOPICS.find((t) => t.id === d.topic)!;
+const fmt = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+<Base title={d.title} description={d.description}>
+  <article class="article">
+    <p class="meta">
+      <a href={url(`topics/${topic.id}/`)}>{topic.title}</a>
+      <LevelBadge level={d.level} />
+      <time datetime={d.pubDate.toISOString()}>{fmt(d.pubDate)}</time>
+    </p>
+    <h1>{d.title}</h1>
+    <aside class="in-short">
+      <strong>In short</strong>
+      <p>{d.inShort}</p>
+    </aside>
+    <slot />
+  </article>
+</Base>

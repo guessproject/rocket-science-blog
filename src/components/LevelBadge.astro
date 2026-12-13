@@ -1,0 +1,6 @@
+---
+import { LEVELS } from '../data/topics';
+const { level } = Astro.props as { level: keyof typeof LEVELS };
+const l = LEVELS[level];
+---
+<span class={`level level-${level}`} title={`Level: ${l.label}`}>{l.dot} {l.label}</span>

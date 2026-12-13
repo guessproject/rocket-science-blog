@@ -1,0 +1,18 @@
+---
+import katex from 'katex';
+import Base from '../layouts/Base.astro';
+import { GLOSSARY } from '../data/glossary';
+const entries = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
+---
+<Base title="Glossary & notation" description="Terms and symbols used across the site.">
+  <h1>Glossary &amp; notation</h1>
+  <p class="lead">The same symbols are used in every article, so you can always come back here.</p>
+  <dl class="glossary">
+    {entries.map((g) => (
+      <>
+        <dt>{g.term}{g.symbol && <span class="sym" set:html={katex.renderToString(g.symbol)} />}</dt>
+        <dd>{g.definition}</dd>
+      </>
+    ))}
+  </dl>
+</Base>

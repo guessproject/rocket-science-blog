@@ -1,0 +1,43 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+import { SITE_TITLE, SITE_DESCRIPTION } from '../data/site';
+import { TOPICS } from '../data/topics';
+import { url } from '../data/url';
+
+interface Props { title?: string; description?: string }
+const { title, description = SITE_DESCRIPTION } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE_TITLE}` : SITE_TITLE;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={url('rss.xml')} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href={url('/')}>{SITE_TITLE}</a>
+      <nav>
+        {TOPICS.map((t) => <a href={url(`topics/${t.id}/`)}>{t.title}</a>)}
+        <a href={url('paths/')}>Paths</a>
+        <a href={url('glossary/')}>Glossary</a>
+        <a href={url('about/')}>About</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>© {new Date().getFullYear()} {SITE_TITLE} · <a href={url('rss.xml')}>RSS</a></p>
+    </footer>
+  </body>
+</html>

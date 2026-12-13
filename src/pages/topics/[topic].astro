@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { TOPICS } from '../../data/topics';
+import { publishedArticles, byLevel } from '../../data/articles';
+
+export function getStaticPaths() {
+  return TOPICS.map((t) => ({ params: { topic: t.id }, props: { topic: t } }));
+}
+const { topic } = Astro.props;
+const list = byLevel((await publishedArticles()).filter((e) => e.data.topic === topic.id));
+---
+<Base title={topic.title} description={topic.blurb}>
+  <h1>{topic.title}</h1>
+  <p class="lead">{topic.blurb}</p>
+  <p class="hint">Articles are listed from basic to advanced.</p>
+  {list.length ? <ul class="grid">{list.map((e) => <ArticleCard entry={e} />)}</ul> : <p>Articles on this topic are coming soon.</p>}
+</Base>

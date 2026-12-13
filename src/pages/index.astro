@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import { TOPICS } from '../data/topics';
+import { PATHS } from '../data/paths';
+import { SITE_DESCRIPTION } from '../data/site';
+import { publishedArticles } from '../data/articles';
+import { url } from '../data/url';
+
+const latest = (await publishedArticles()).slice(0, 6);
+---
+<Base>
+  <section class="hero">
+    <h1>Orbits, uncertainty and the maths in between</h1>
+    <p>{SITE_DESCRIPTION}</p>
+  </section>
+
+  <h2>Topics</h2>
+  <ul class="grid">
+    {TOPICS.map((t) => (
+      <li class="card">
+        <h3><a href={url(`topics/${t.id}/`)}>{t.title}</a></h3>
+        <p>{t.blurb}</p>
+      </li>
+    ))}
+  </ul>
+
+  <h2>Latest articles</h2>
+  {latest.length ? <ul class="grid">{latest.map((e) => <ArticleCard entry={e} />)}</ul> : <p>First articles coming soon.</p>}
+
+  <h2>Learning paths</h2>
+  <ul class="grid">
+    {PATHS.map((p) => (
+      <li class="card">
+        <h3><a href={url(`paths/#${p.id}`)}>{p.title}</a></h3>
+        <p>{p.blurb}</p>
+      </li>
+    ))}
+  </ul>
+</Base>

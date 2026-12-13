@@ -1,0 +1,99 @@
+---
+title: "Why doesn't a satellite fall?"
+description: "Satellites are falling all the time. They just move sideways fast enough to keep missing the Earth."
+pubDate: 2026-12-13
+topic: astrodynamics
+level: basic
+inShort: "A satellite is in free fall, exactly like a dropped stone. The difference is its sideways speed: at about 7.7 km/s, the Earth's surface curves away as fast as the satellite falls towards it, so it never gets any closer. That endless fall is an orbit."
+tags: [orbits, gravity, circular-orbit]
+draft: true
+---
+
+Astronauts on the International Space Station float, so it is tempting to think there is no gravity up there. There is. At the Station's altitude of about 400 km, gravity is still roughly **88 %** of what it is on the ground. The astronauts float because they, and the Station, are falling.
+
+## Newton's cannon
+
+Isaac Newton imagined a cannon on top of a very tall mountain, firing horizontally.
+
+<figure>
+  <svg viewBox="0 0 400 310" role="img" aria-label="Newton's cannon: faster shots land further away until the fastest one goes all the way around the Earth">
+    <circle cx="200" cy="190" r="80" fill="#1e3a5f" stroke="#7dd3fc" stroke-width="2" />
+    <polygon points="186,112 214,112 200,90" fill="#9aa4bf" />
+    <circle cx="200" cy="190" r="100" fill="none" stroke="#e6e9f2" stroke-width="2" stroke-dasharray="6 4" />
+    <path d="M200 90 Q 238 86 246 124" fill="none" stroke="#fbbf24" stroke-width="2.5" />
+    <path d="M200 90 Q 290 82 277 169" fill="none" stroke="#fbbf24" stroke-width="2.5" />
+    <path d="M200 90 C 330 84 340 210 261 241" fill="none" stroke="#fbbf24" stroke-width="2.5" />
+    <text x="236" y="80" fill="#9aa4bf" font-size="13">slow</text>
+    <text x="292" y="120" fill="#9aa4bf" font-size="13">faster</text>
+    <text x="318" y="230" fill="#9aa4bf" font-size="13">even faster</text>
+    <text x="30" y="110" fill="#e6e9f2" font-size="13">fast enough: orbit</text>
+  </svg>
+  <figcaption>Each shot is faster than the previous one. The fastest never lands: it is in orbit.</figcaption>
+</figure>
+
+- A slow shot falls to the ground close to the mountain.
+- A faster shot travels further before hitting the ground.
+- Fire fast enough and something interesting happens: while the cannonball falls, the curved surface of the Earth drops away beneath it by the same amount. The ball keeps falling but **never gets closer to the ground**.
+
+That is an orbit: a fall that keeps missing.
+
+## How fast is "fast enough"?
+
+For a circular orbit, gravity must provide exactly the centripetal acceleration needed to bend the path into a circle of radius $r$:
+
+$$
+\frac{v^2}{r} = \frac{\mu}{r^2}
+\qquad\Longrightarrow\qquad
+v_\text{circ} = \sqrt{\frac{\mu}{r}}
+$$
+
+Here $\mu = GM$ is Earth's gravitational parameter, about $398\,600\ \text{km}^3/\text{s}^2$, and $r$ is measured from the **centre** of the Earth, not from the ground.
+
+For the ISS, $r \approx 6371 + 407 \approx 6778$ km:
+
+$$
+v_\text{circ} = \sqrt{\frac{398\,600}{6778}} \approx 7.67\ \text{km/s}
+$$
+
+That is about 27 600 km/h, or Rome to Milan in under a minute and a half.
+
+### A quick sanity check
+
+In one second the Station travels about 7.67 km sideways. Over that distance, the Earth's curved surface (seen from a circle of radius 6778 km) drops by
+
+$$
+\frac{d^2}{2r} = \frac{7.67^2}{2 \cdot 6778} \approx 0.0043\ \text{km} \approx 4.3\ \text{m}.
+$$
+
+And how far does an object fall in one second with gravity of $8.7\ \text{m/s}^2$? $\tfrac12 g t^2 \approx 4.3$ m. The two numbers match: the Station falls 4.3 m every second, and the ground "falls away" by 4.3 m every second.
+
+## Higher orbits are slower
+
+Because $v_\text{circ} = \sqrt{\mu / r}$, the further you are from the Earth, the slower you need to go:
+
+| Orbit | Distance from Earth's centre | Circular speed | Period |
+|---|---|---|---|
+| ISS (low Earth orbit) | 6 778 km | 7.7 km/s | ~93 min |
+| Geostationary | 42 164 km | 3.1 km/s | 23 h 56 min |
+| The Moon | ~384 400 km | ~1.0 km/s | ~27.3 days |
+
+The period comes from dividing the circumference by the speed:
+
+$$
+T = \frac{2\pi r}{v_\text{circ}} = 2\pi\sqrt{\frac{r^3}{\mu}}
+$$
+
+This is already a version of Kepler's third law, which we will meet properly in the next article.
+
+## What about the astronauts?
+
+Everything on board falls together: the Station, the astronauts, a floating pen. Nothing pushes against anything else, so nobody feels their weight. This is why "microgravity" is a better name than "zero gravity": gravity is very much there, it is just that everyone is falling at the same rate.
+
+## Key takeaways
+
+- An orbit is free fall combined with enough sideways speed to keep missing the planet.
+- For a circular orbit, $v_\text{circ} = \sqrt{\mu / r}$: about 7.7 km/s in low Earth orbit.
+- Higher orbits are slower and take longer to go around.
+- Weightlessness comes from falling together, not from a lack of gravity.
+
+*Next: [Kepler's laws and the six orbital elements](#), coming soon.*

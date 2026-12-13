@@ -1,0 +1,13 @@
+---
+import LevelBadge from './LevelBadge.astro';
+import { TOPICS } from '../data/topics';
+import { url } from '../data/url';
+const { entry } = Astro.props;
+const d = entry.data;
+const topic = TOPICS.find((t) => t.id === d.topic)!;
+---
+<li class="card">
+  <p class="meta"><span>{topic.title}</span> <LevelBadge level={d.level} /></p>
+  <h3><a href={url(`articles/${entry.id}/`)}>{d.title}</a></h3>
+  <p>{d.description}</p>
+</li>
