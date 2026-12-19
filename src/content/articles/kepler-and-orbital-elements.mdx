@@ -15,6 +15,7 @@ import shape from '../../assets/elements/shape.svg';
 import orientation from '../../assets/elements/orientation.svg';
 import anomalies from '../../assets/elements/anomalies.svg';
 import gallery from '../../assets/elements/gallery.svg';
+import frames from '../../assets/elements/frames.svg';
 import Studio from '../../components/Studio.astro';
 
 In the [first article](../why-satellites-dont-fall/) we only looked at circular orbits drawn on a flat page. Real orbits are ellipses, tilted and turned in three-dimensional space. How do we pin one down exactly? It turns out that **six numbers** are always enough.
@@ -50,6 +51,13 @@ Numbers need a reference. For Earth orbits the usual choice is the **geocentric 
 - the $X$ axis points towards the **vernal equinox**, the direction of the Sun at the March equinox as seen from the Earth.
 
 This frame does not rotate with the Earth: it stays fixed with respect to the distant stars. That makes it an **inertial** frame, where Newton's laws hold without extra "fictitious" forces. The standard version used in practice is called **J2000**, after the date its axes are defined at (1 January 2000, 12:00).
+
+Its counterpart is the **Earth-fixed** frame (ECEF). It has the same origin and the same $Z$ axis, but its $X$ axis passes through the Greenwich meridian, so it turns with the planet once every sidereal day (23 h 56 min). Latitude, longitude, ground stations and ground tracks live there. Seen from it, even a perfect Keplerian orbit keeps drifting, which is why the orbital elements are always measured in the inertial frame.
+
+<figure>
+  <Image src={frames} alt="The Earth with two sets of axes sharing the north-pole Z axis: the inertial X axis points to the vernal equinox and stays fixed, the Earth-fixed x axis passes through the Greenwich meridian and turns with the Earth; the angle between them is the Greenwich sidereal angle. A side panel compares the two frames." />
+  <figcaption>The two frames differ by one rotation about Z, by the Greenwich sidereal angle, which grows by 360° every sidereal day.</figcaption>
+</figure>
 
 ## Size and shape: a and e
 

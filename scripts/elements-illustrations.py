@@ -132,6 +132,83 @@ for k, (c, s_, d) in enumerate(leg):
     b += text(24, H - 78 + k*18, s_, 13, c, 'start', '600', True) + text(42, H - 78 + k*18, d, 11, FG, 'start')
 svg('orientation.svg', W, H, b, 'Three-dimensional view of an orbit with the equatorial plane, the line of nodes and the angles i, RAAN, argument of periapsis and true anomaly')
 
+# ---------- 2b. Reference frames: inertial (ECI) vs Earth-fixed (ECEF) ----------
+# Same projection as the orientation figure. Gold = inertial, red = Earth-fixed.
+VIEW = np.cross(RIGHT, UP)  # unit vector towards the viewer
+S, OX, OY = 128, 212, 262
+TG = math.radians(40)       # Greenwich sidereal angle shown in the figure
+RE3 = 0.42                  # Earth radius in figure units
+def vis(v): return float(np.asarray(v) @ VIEW) >= 0
+def curve(points3, col, width, front_only=True, extra=''):
+    out, seg = '', []
+    for v in points3:
+        if not front_only or vis(v):
+            seg.append(P(v))
+        elif seg:
+            out += f'<polyline points="{pts(seg)}" fill="none" stroke="{col}" stroke-width="{width}"{extra}/>'; seg = []
+    if seg:
+        out += f'<polyline points="{pts(seg)}" fill="none" stroke="{col}" stroke-width="{width}"{extra}/>'
+    return out
+def axis3(d, length, col, mk, width=1.6):
+    d = np.asarray(d, float)
+    a0, a1 = P(RE3*d), P(length*d)
+    return f'<line x1="{a0[0]:.1f}" y1="{a0[1]:.1f}" x2="{a1[0]:.1f}" y2="{a1[1]:.1f}" stroke="{col}" stroke-width="{width}" marker-end="url(#{mk})"/>'
+
+W, H = 700, 470
+b = arrow_defs() + text(W/2, 26, 'Two Earth-centred frames: one fixed to the stars, one turning with the Earth', 14, FG, weight='600')
+eqR = 1.55
+eq = [P(eq_pt(eqR, t/180*math.pi)) for t in range(361)]
+b += f'<polygon points="{pts(eq)}" fill="{ACC}" fill-opacity=".07" stroke="{ACC}" stroke-opacity=".45"/>'
+b += text(*P(eq_pt(eqR*0.86, math.radians(110))), 'equatorial plane', 11, ACC)
+xI, yI = np.array([1., 0, 0]), np.array([0., 1, 0])
+xF, yF = np.array([math.cos(TG), math.sin(TG), 0]), np.array([-math.sin(TG), math.cos(TG), 0])
+z = np.array([0., 0, 1])
+back = [(d, L, c, m) for d, L, c, m in [(xI, 2.0, SUN, 'aS'), (yI, 1.75, SUN, 'aS'), (xF, 1.75, RED, 'aR'), (yF, 1.35, RED, 'aR')] if not vis(RE3*d)]
+front = [(d, L, c, m) for d, L, c, m in [(xI, 2.0, SUN, 'aS'), (yI, 1.75, SUN, 'aS'), (xF, 1.75, RED, 'aR'), (yF, 1.35, RED, 'aR')] if vis(RE3*d)]
+for d, L, c, m in back:
+    b += axis3(d, L, c, m)
+# Earth: disc, equator, meridians fixed to the Earth, Greenwich meridian in red
+ex, ey = P((0, 0, 0))
+b += f'<circle cx="{ex:.1f}" cy="{ey:.1f}" r="{S*RE3:.1f}" fill="#1e3a5f" stroke="{ACC}" stroke-width="1.2"/>'
+mer = lambda lon: [RE3*np.array([math.cos(t)*math.cos(lon), math.cos(t)*math.sin(lon), math.sin(t)]) for t in np.linspace(-math.pi/2, math.pi/2, 60)]
+for k in range(1, 6):
+    b += curve(mer(TG + k*math.pi/3), ACC, 0.7, extra=' opacity=".45"')
+b += curve([RE3*eq_pt(1, t) for t in np.linspace(0, 2*math.pi, 120)], ACC, 1, extra=' opacity=".8"')
+b += curve(mer(TG), RED, 2.4)
+for d, L, c, m in front:
+    b += axis3(d, L, c, m)
+b += axis3(z, 1.3, FG, 'aF')
+# theta_G between the two X axes
+tg = [eq_pt(1.3, t) for t in np.linspace(0.03, TG - 0.03, 30)]
+b += f'<polyline points="{pts([P(v) for v in tg])}" fill="none" stroke="{RED}" stroke-width="2" marker-end="url(#aR)"/>'
+lx, ly = P(eq_pt(1.5, TG/2))
+b += text(lx, ly + 6, 'θ<tspan font-size="10" dy="3">G</tspan>', 15, RED, 'middle', '600', True)
+# Earth rotation about Z
+zc = np.array([0, 0, 0.95])
+rot = [P(zc + 0.17*np.array([math.cos(t), math.sin(t), 0])) for t in np.linspace(math.radians(-60), math.radians(240), 40)]
+b += f'<polyline points="{pts(rot)}" fill="none" stroke="{GRN}" stroke-width="1.8" marker-end="url(#aG)"/>'
+rx, ry = P(zc + np.array([0, 0.2, 0]))
+b += text(rx + 8, ry - 2, 'ω<tspan font-size="9" dy="3">E</tspan><tspan dy="-3">: one turn per sidereal day</tspan>', 11, GRN, 'start')
+# axis labels
+zx, zy = P(1.3*z); b += text(zx, zy - 8, 'Z  (north pole, shared)', 11, FG)
+for v, lab, col, dx, dy, anc in [(2.0*xI, 'X  vernal equinox ♈', SUN, -4, 18, 'middle'), (1.75*yI, 'Y', SUN, 10, 4, 'start'),
+                                  (1.75*xF, 'x  Greenwich', RED, 8, 14, 'start'), (1.35*yF, 'y', RED, 10, 4, 'start')]:
+    qx, qy = P(v); b += text(qx + dx, qy + dy, lab, 11, col, anc, '600')
+# comparison on the right
+X0 = 452
+def block(y, col, title, lines):
+    out = f'<rect x="{X0 - 14}" y="{y - 18}" width="3" height="{20 + 17*len(lines)}" fill="{col}"/>' + text(X0, y, title, 13, col, 'start', '600')
+    for k, ln in enumerate(lines):
+        out += text(X0, y + 20 + 17*k, ln, 11, FG, 'start')
+    return out
+b += block(84, SUN, 'Inertial frame (ECI, J2000)', ['X towards the vernal equinox, Z north', 'axes fixed with respect to the stars', 'Newton\'s laws hold as written', 'a, e, i, Ω, ω are constant here', '(two-body problem): only θ moves'])
+b += block(226, RED, 'Earth-fixed frame (ECEF)', ['x through the Greenwich meridian, z north', 'turns with the Earth, 23 h 56 min a turn', 'adds Coriolis and centrifugal terms', 'latitude, longitude, ground stations,', 'ground tracks, gravity field'])
+b += text(X0, 372, 'From one to the other, a rotation about Z:', 11, MUTED, 'start')
+b += text(X0, 394, 'r<tspan font-size="9" dy="3">ECEF</tspan><tspan dy="-3"> = R</tspan><tspan font-size="9" dy="3">3</tspan><tspan dy="-3">(θ</tspan><tspan font-size="9" dy="3">G</tspan><tspan dy="-3">) r</tspan><tspan font-size="9" dy="3">ECI</tspan>', 13, FG, 'start', '600')
+b += text(X0, 414, 'θ<tspan font-size="9" dy="3">G</tspan><tspan dy="-3"> grows by 360° every sidereal day</tspan>', 11, MUTED, 'start')
+b += text(W/2, H - 14, 'Shown at a Greenwich sidereal angle of 40°. The gold axes stay put while the Earth and the red axes turn underneath.', 11)
+svg('frames.svg', W, H, b, 'The Earth with two sets of axes sharing the north-pole Z axis: the inertial X axis towards the vernal equinox and the Earth-fixed x axis through the Greenwich meridian, separated by the Greenwich sidereal angle')
+
 # ---------- 3. Anomalies: true, eccentric, mean ----------
 W, H = 680, 430
 b = arrow_defs() + text(W/2, 26, 'Three ways to measure the position along the orbit', 14, FG, weight='600')
