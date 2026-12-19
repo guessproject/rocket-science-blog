@@ -16,7 +16,6 @@ import orientation from '../../assets/elements/orientation.svg';
 import anomalies from '../../assets/elements/anomalies.svg';
 import gallery from '../../assets/elements/gallery.svg';
 import frames from '../../assets/elements/frames.svg';
-import Studio from '../../components/Studio.astro';
 
 In the [first article](../why-satellites-dont-fall/) we only looked at circular orbits drawn on a flat page. Real orbits are ellipses, tilted and turned in three-dimensional space. How do we pin one down exactly? It turns out that **six numbers** are always enough.
 
@@ -126,12 +125,6 @@ Some angles stop making sense in special orbits:
 - In an **equatorial orbit** ($i = 0$) there are no nodes, so $\Omega$ and $\omega$ are undefined. We use the **longitude of periapsis** $\varpi = \Omega + \omega$.
 
 This matters in practice, because geostationary satellites and many low orbits are almost circular and almost equatorial. Software that propagates orbits often switches to **equinoctial elements**, a different set of six numbers built from combinations of the Keplerian ones that never become undefined (except for exactly retrograde equatorial orbits).
-
-## Try it yourself
-
-Change the six elements and watch the orbit respond. Pick one of the preset orbits (Molniya, a geostationary transfer orbit or the ISS), move the sliders, or press play for a guided tour with narration. The studio writes the true anomaly as $\nu$, another common symbol for $\theta$.
-
-<Studio name="keplerian-elements" title="Keplerian elements studio: interactive 3D orbit" height={680} />
 
 ## Real orbits, read at a glance
 
