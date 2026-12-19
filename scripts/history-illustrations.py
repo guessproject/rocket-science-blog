@@ -198,3 +198,40 @@ b += text(mx - 20, ey - 30, 'falls 1.4 mm', 11, SUN, 'end') + text(mx - 20, ey -
 b += text(W/2, H - 12, '60 times further away, 60 × 60 = 3 600 times weaker: gravity falls off with the square of distance.', 11)
 svg('newton.svg', W, H, b, "Newton's Moon test: an apple falls 4.9 m in one second while the Moon, 60 Earth radii away, falls 1.4 mm")
 print('done')
+
+# 8. Newton's cannon (from the Principia's "System of the World"): trajectories computed as two-body orbits
+W, H = 560, 480
+cx, cy, RE = 300, 235, 78
+h0 = 52                                   # mountain height, very exaggerated
+b = text(W/2, 28, "Newton's cannon: the faster the shot, the further it falls", 14, FG, weight='600')
+b += f'<circle cx="{cx}" cy="{cy}" r="{RE}" fill="#1e3a5f" stroke="{ACC}" stroke-width="2"/>'
+b += f'<polygon points="{cx-30},{cy-RE+8} {cx+30},{cy-RE+8} {cx},{cy-RE-h0}" fill="{MUTED}"/>'
+b += f'<rect x="{cx-9}" y="{cy-RE-h0-6}" width="18" height="7" rx="2" fill="{FG}"/>'
+r0 = RE + h0
+vc = 1.0                                  # GM = r0 * vc^2
+GM = r0
+def shot(f, maxt=40):
+    x, y, vx, vy = 0.0, r0, f*vc, 0.0       # start on top, moving right (clockwise on screen)
+    p = [(cx + x, cy - y)]; dt = 0.1
+    for _ in range(int(maxt/dt)):
+        def acc(x, y):
+            r3 = (x*x + y*y) ** 1.5; return -GM*x/r3, -GM*y/r3
+        ax, ay = acc(x, y)
+        vx += ax*dt/2; vy += ay*dt/2; x += vx*dt; y += vy*dt
+        ax, ay = acc(x, y); vx += ax*dt/2; vy += ay*dt/2
+        p.append((cx + x, cy - y))
+        if math.hypot(x, y) < RE: break
+        if len(p) > 800 and math.hypot(p[-1][0]-p[0][0], p[-1][1]-p[0][1]) < 1.0: break
+    return p
+cols = ['#f87171', '#fb923c', SUN, GRN, '#c4b5fd']
+labels = ['slow: lands nearby', 'faster: lands further', 'faster still', 'fast enough: circular orbit', 'even faster: ellipse']
+for f, col in zip([0.45, 0.62, 0.8, 1.0, 1.08], cols):
+    p = shot(f, 1500)
+    b += f'<polyline points="{pts(p)}" fill="none" stroke="{col}" stroke-width="2.2"/>'
+    if f < 1:
+        b += f'<circle cx="{p[-1][0]:.1f}" cy="{p[-1][1]:.1f}" r="3.5" fill="{col}"/>'
+lx, ly = 24, 62
+for i, (col, lab) in enumerate(zip(cols, labels)):
+    b += f'<line x1="{lx}" y1="{ly+18*i}" x2="{lx+20}" y2="{ly+18*i}" stroke="{col}" stroke-width="2.5"/>' + text(lx + 28, ly + 18*i + 4, lab, 11, FG, 'start')
+b += text(W/2, H - 14, 'Mountain height exaggerated. Each path is a real two-body trajectory.', 11)
+svg('cannon.svg', W, H, b, "Newton's cannon: shots fired horizontally from a mountain at increasing speed land further and further away, until the fastest goes all the way around the Earth in a circular orbit, and a faster one follows an ellipse")
