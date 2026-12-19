@@ -1,0 +1,130 @@
+---
+title: "Three bodies: Lagrange points, the Jacobi constant and where a spacecraft can go"
+description: "Add a third body and orbits lose their closed-form solution. The circular restricted three-body problem still offers five balance points, one conserved quantity, and a map of where a spacecraft can and cannot go."
+pubDate: 2026-12-19
+topic: astrodynamics
+level: advanced
+inShort: "With two bodies, orbits are ellipses. With three, such as a spacecraft between the Earth and the Moon, there is no general formula. But if the spacecraft is tiny and the Moon moves on a circle, the problem simplifies: seen from a frame turning with the Moon, there are five points where a spacecraft can sit still, the Lagrange points, and one quantity that never changes, the Jacobi constant. That constant draws walls in space that a spacecraft with too little energy can never cross, and tells us when the doors between the Earth, the Moon and deep space open."
+notebook: Astrodynamics/11-Three-Body_Problem.ipynb
+tags: [three-body-problem, cr3bp, lagrange-points, jacobi-constant, zero-velocity-curves, earth-moon]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import lagrangePoints from '../../assets/three-body/lagrange-points.svg';
+import zeroVelocity from '../../assets/three-body/zero-velocity.svg';
+import periodicOrbit from '../../assets/three-body/periodic-orbit.svg';
+
+Every orbit in this series so far had one body in charge: the Earth, the Sun, or the Moon, with the others treated as small perturbations. In [Orbiting the Moon](../lunar-orbits/) we saw where that starts to fail: high above the Moon, the Earth's pull is no longer small. Between the Earth and the Moon both matter as much, and we need the **three-body problem**.
+
+## Restricting the problem
+
+Three bodies attracting each other have no general closed-form solution; their motion can even be chaotic. Two assumptions turn the problem into something we can work with:
+
+- the third body, our spacecraft, is so light that it does not affect the other two;
+- the two main bodies, the **primaries**, circle their common centre of mass.
+
+This is the **circular restricted three-body problem** (CR3BP). For Earth and Moon both assumptions are good: a spacecraft does not move the Moon, and the Moon's orbit is nearly circular.
+
+## Measuring in units of the problem itself
+
+The problem becomes cleaner without kilometres and seconds. The notebook takes as units the total mass of the primaries, the distance between them, and a time unit chosen so that one revolution of the primaries takes $2\pi$. For Earth and Moon one length unit is about 390 000 km and one time unit about 4.45 days.
+
+What is left is a single number, the **mass parameter**
+
+$$
+\mu = \frac{m_2}{m_1 + m_2},
+$$
+
+the fraction of the total mass in the smaller primary: $\mu = 0.01215$ for Earth and Moon, $3.0 \times 10^{-6}$ for Sun and Earth. Every Earth–Moon system with the same $\mu$ behaves the same way.
+
+## The view from the turning frame
+
+We describe the spacecraft in a frame that turns with the primaries, so that the Earth sits at $x = -\mu$ and the Moon at $x = 1 - \mu$, both still. The equations of motion are
+
+$$
+\begin{aligned}
+\ddot x &= x + 2\dot y - \frac{(1-\mu)(x+\mu)}{r_1^3} - \frac{\mu\,(x - 1 + \mu)}{r_2^3}\\
+\ddot y &= y - 2\dot x - \frac{(1-\mu)\,y}{r_1^3} - \frac{\mu\,y}{r_2^3}\\
+\ddot z &= -\frac{(1-\mu)\,z}{r_1^3} - \frac{\mu\,z}{r_2^3}
+\end{aligned}
+$$
+
+where $r_1$ and $r_2$ are the distances from the Earth and the Moon. Next to the two gravity terms there are the effects of the turning frame: the centrifugal terms $x$ and $y$, and the Coriolis terms $2\dot y$ and $-2\dot x$, the same ones we met in the [rendezvous equations](../rendezvous-hcw-equations/). There is no general solution: the equations are integrated numerically.
+
+## Five balance points
+
+Where can a spacecraft stay at rest in this frame? Where gravity from both primaries exactly balances the centrifugal effect. Setting all velocities and accelerations to zero gives five solutions, the **Lagrange points**:
+
+<figure>
+  <Image src={lagrangePoints} alt="The five Lagrange points of the Earth-Moon system in the rotating frame: L1 between Earth and Moon, L2 beyond the Moon, L3 on the far side of the Earth, and L4 and L5 at the corners of equilateral triangles with Earth and Moon" />
+</figure>
+
+- **L4 and L5** have an exact solution: they form equilateral triangles with the two primaries, at $(\tfrac12 - \mu,\ \pm\tfrac{\sqrt3}{2})$.
+- **L1, L2 and L3** lie on the line through the primaries and need a numerical solution: for Earth and Moon $x = 0.837$, $1.156$ and $-1.005$. L1 sits between Earth and Moon, L2 beyond the Moon, L3 on the far side of the Earth.
+
+The three collinear points are unstable, like a ball on a saddle: the slightest push and a spacecraft drifts away, so missions there need regular small corrections. L4 and L5 are stable whenever $\mu$ is below about 0.0385, as it is for Earth–Moon and Sun–Jupiter: that is where Jupiter's Trojan asteroids gather.
+
+Unstable does not mean useless. The James Webb Space Telescope orbits around the Sun–Earth L2 point, SOHO watches the Sun from Sun–Earth L1, and China's Queqiao relay satellite circles Earth–Moon L2, behind the Moon, to talk to landers on its far side.
+
+## One quantity that never changes
+
+In the turning frame the spacecraft's energy is not conserved in the usual sense, but a close relative is. Define the **pseudo-potential**
+
+$$
+U = \frac{1-\mu}{r_1} + \frac{\mu}{r_2} + \frac{1}{2}\left(x^2 + y^2\right),
+$$
+
+two gravity terms plus the potential of the centrifugal effect. Then the **Jacobi constant**
+
+$$
+C = 2U - \left(\dot x^2 + \dot y^2 + \dot z^2\right)
+$$
+
+stays the same along any trajectory. It is the only such quantity the problem has. Note the sign: a larger $C$ means *less* energy.
+
+Each Lagrange point has its own value. For Earth and Moon:
+
+| Point | Jacobi constant |
+|---|---|
+| L1 | 3.188 |
+| L2 | 3.172 |
+| L3 | 3.012 |
+| L4, L5 | 2.988 |
+
+## Walls in space
+
+Since the speed squared can never be negative, a spacecraft with Jacobi constant $C$ can only be where $2U \ge C$. The boundary $2U = C$, where it would come to rest, is a **zero-velocity curve**, and everything beyond it is forbidden:
+
+<figure>
+  <Image src={zeroVelocity} alt="Four maps of the forbidden regions of the Earth-Moon system for Jacobi constants 3.20, 3.18, 3.10 and 3.00: as the constant decreases a neck opens at L1 between Earth and Moon, then at L2 towards the outside, then at L3, until only islands around L4 and L5 remain forbidden" />
+</figure>
+
+Reading the four maps as the energy grows, that is as $C$ goes down:
+
+- **Above L1's value**, the spacecraft is trapped either around the Earth or around the Moon. It cannot get from one to the other, however long it waits.
+- **Just below it**, a neck opens at L1: the spacecraft can now pass between the Earth and the Moon, but still cannot leave the system.
+- **Below L2's value**, a second neck opens beyond the Moon: the way out to deep space.
+- **Below L3's value**, the system opens on the far side too, and **below L4 and L5's** the forbidden regions vanish altogether.
+
+This is why the Lagrange points matter so much for mission design. They are the gateways between regions of space, and the Jacobi constant tells us whether a gateway is open. Low-energy transfers to the Moon, which take months instead of days but save fuel, are designed around these gateways, in the Sun–Earth system as well as the Earth–Moon one.
+
+## Orbits that close
+
+Inside the allowed regions trajectories can be wild, but some close on themselves in the turning frame. The notebook gives one: start at $x_0 = -0.7692$, on the far side of the Earth, with only a velocity $\dot y_0 = -0.2532$.
+
+<figure>
+  <Image src={periodicOrbit} alt="A periodic orbit of the Earth-Moon circular restricted three-body problem in the rotating frame, from the notebook's example: it loops around the Earth and around the far side of the Moon and closes after 10.24 time units, about 46 days" />
+</figure>
+
+The spacecraft swings round the Earth, threads the neck near L1, loops around the Moon, and is back at its start after 10.24 time units, about 46 days, ready to do it again. Its Jacobi constant, 3.151, is below L1's and L2's values, so the necks it passes through are open.
+
+There are whole families of such orbits: Lyapunov and halo orbits around L1 and L2, distant retrograde orbits around the Moon, resonant orbits like this one. NASA JPL keeps an interactive [catalogue of periodic orbits](https://ssd.jpl.nasa.gov/tools/periodic_orbits.html) for the Earth–Moon and other systems.
+
+## Key takeaways
+
+- The circular restricted three-body problem assumes a massless spacecraft and primaries on circular orbits; in its own units it depends on a single number, $\mu$.
+- In the frame turning with the primaries there are five equilibria: L1, L2 and L3 on the line through the primaries, unstable; L4 and L5 at equilateral triangles, stable when $\mu \lesssim 0.0385$.
+- The Jacobi constant $C = 2U - v^2$ is conserved; a larger $C$ means less energy.
+- Zero-velocity curves, $2U = C$, wall off the regions a spacecraft cannot reach; necks open at L1, L2 and L3 as the energy grows.
+- Periodic orbits exist in the turning frame, from halo orbits around L1 and L2 to resonant orbits that loop around both primaries.
