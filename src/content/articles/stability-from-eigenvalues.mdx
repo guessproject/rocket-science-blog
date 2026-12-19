@@ -1,0 +1,114 @@
+---
+title: "Stability from eigenvalues"
+description: "Nudge a system away from equilibrium: does it come back, keep wobbling, or run away? For small nudges the answer is written in the eigenvalues of one matrix."
+pubDate: 2026-12-19
+topic: dynamical-systems
+level: intermediate
+inShort: "To know whether an equilibrium is stable, give the system a small push and see what happens. Close to the equilibrium every system behaves like a linear one, and a linear system's response is set by the eigenvalues of its state matrix. If all their real parts are negative, the push dies out; if they are zero, the system keeps oscillating; if any is positive, the push grows. Imaginary parts add oscillation. The picture has one subtle exception: an unstable equilibrium can sit inside a stable limit cycle, as in the Van der Pol oscillator."
+notebook: Dynamic_Systems/03-Stability_of_Dynamic_Systems.ipynb
+tags: [stability, eigenvalues, equilibrium, phase-portrait, limit-cycle, van-der-pol]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import phasePortraits from '../../assets/dynamics/phase-portraits.svg';
+import vanDerPol from '../../assets/dynamics/van-der-pol.svg';
+
+A pencil balanced on its tip and a pencil lying on a table are both in equilibrium. Only one of them stays that way when you breathe on it. **Stability analysis** makes that difference precise: disturb a system slightly from an equilibrium, or from a reference motion, and ask whether it returns, stays nearby, or runs away.
+
+## Linearise around the equilibrium
+
+Take a system $\dot{\mathbf x} = \mathbf f(\mathbf x)$. An **equilibrium** $\mathbf x_e$ is a state where nothing changes, $\mathbf f(\mathbf x_e) = \mathbf 0$. For a small perturbation $\delta\mathbf x = \mathbf x - \mathbf x_e$, as in the [previous article](../what-is-a-state-space/), the dynamics are approximately linear:
+
+$$
+\delta\dot{\mathbf x} = \mathbf A\,\delta\mathbf x, \qquad
+\mathbf A = \left.\frac{\partial\mathbf f}{\partial\mathbf x}\right|_{\mathbf x_e},
+\qquad
+\delta\mathbf x(t) = e^{\mathbf A t}\,\delta\mathbf x(0).
+$$
+
+Everything about $e^{\mathbf A t}$ is decided by the eigenvalues and eigenvectors of $\mathbf A$.
+
+## Eigenvalues and eigenvectors
+
+An eigenvector $\mathbf v$ is a direction that $\mathbf A$ only stretches, by its eigenvalue $\lambda$:
+
+$$
+\mathbf A\mathbf v = \lambda\mathbf v.
+$$
+
+A perturbation that starts along $\mathbf v$ stays along it and is simply scaled by $e^{\lambda t}$. So the eigenvectors say **in which directions** disturbances evolve, and the eigenvalues **how fast** they grow, decay or oscillate. The eigenvalues are the roots of $\det(\mathbf A - \lambda\mathbf I) = 0$; for a real matrix complex ones come in conjugate pairs, $\lambda = \sigma \pm j\omega$, and
+
+$$
+e^{\lambda t} = e^{\sigma t}\left[\cos\omega t + j\sin\omega t\right].
+$$
+
+- The imaginary part $\omega$ makes the response **oscillate**; with $\omega = 0$ it is monotonic.
+- The real part $\sigma$ decides the **long term**: decay if negative, steady oscillation if zero, growth if positive.
+
+## The stability rule
+
+- **All real parts negative**: every perturbation dies out, and the equilibrium is **asymptotically stable**.
+- **Real parts zero** (and none positive): perturbations neither grow nor decay; the system keeps oscillating. The equilibrium is **marginally stable**, stable in Lyapunov's sense but not asymptotically.
+- **At least one real part positive**: a perturbation along that direction grows without limit, and the equilibrium is **unstable**, even if every other direction is stable.
+
+For a two-dimensional state, the possibilities can be drawn as **phase portraits**, the paths of the state in the plane:
+
+<figure>
+  <Image src={phasePortraits} alt="Six phase portraits of two-dimensional linear systems with their eigenvalues: stable node, stable focus, centre, saddle, unstable focus and unstable node; trajectories converge for negative real parts, circle for zero real parts and diverge when a real part is positive" />
+</figure>
+
+Two real eigenvalues give **nodes** (both of the same sign) or a **saddle** (opposite signs). A complex pair gives **foci**, spiralling in or out, or a **centre** when the real part is exactly zero.
+
+## Example: a mass on a spring
+
+The mass–spring–damper of the notebook, $m\ddot x + c\dot x + kx = 0$, has
+
+$$
+\mathbf A = \begin{bmatrix} 0 & 1 \\ -\dfrac{k}{m} & -\dfrac{c}{m} \end{bmatrix},
+\qquad
+\lambda_{1,2} = -\frac{c}{2m} \pm \sqrt{\left(\frac{c}{2m}\right)^2 - \frac{k}{m}}.
+$$
+
+With $m = 1$, $k = 4$ and $c = 0.6$ the eigenvalues are $-0.3 \pm 1.98j$: a negative real part, so the oscillation dies out, while the imaginary part sets its frequency. This is the stable focus in the figure. Remove the damper, $c = 0$, and they move onto the imaginary axis, $\pm 2j$: the mass oscillates forever with $\omega = \sqrt{k/m}$. That is the centre.
+
+## Example: a saddle
+
+The system $\dot x = x$, $\dot y = -2y$ has eigenvalues $1$ and $-2$:
+
+$$
+x(t) = x_0 e^{t}, \qquad y(t) = y_0 e^{-2t}.
+$$
+
+A state that starts exactly on the $y$ axis, the stable direction, slides into the origin. Any other one, however close, is eventually carried away along $x$. One unstable direction is enough to make the whole equilibrium unstable.
+
+This is exactly the situation at the collinear [Lagrange points](../three-body-problem/) L1, L2 and L3: saddles, with stable and unstable directions. Mission designers use both: the unstable one is why a spacecraft there needs station keeping, and the stable one gives a free ride in.
+
+## An unstable equilibrium in a stable cycle
+
+The linear test speaks only about the neighbourhood of the equilibrium. Further out, nonlinear terms can change the story completely. The **Van der Pol oscillator**,
+
+$$
+\ddot x - \mu(1 - x^2)\dot x + x = 0, \qquad \mu > 0,
+$$
+
+has an equilibrium at the origin, with Jacobian
+
+$$
+\mathbf A = \begin{bmatrix} 0 & 1 \\ -1 & \mu \end{bmatrix}.
+$$
+
+Its trace is positive, and for $\mu = 1$ the eigenvalues are $0.5 \pm 0.87j$: an unstable focus. Yet the motion does not grow forever:
+
+<figure>
+  <Image src={vanDerPol} alt="Phase portrait of the Van der Pol oscillator with mu equal to 1: a trajectory starting near the unstable origin spirals outwards and one starting far away spirals inwards, and both settle on the same closed limit cycle" />
+</figure>
+
+Near the origin the damping term is negative and pumps energy in; far from it, where $x^2 > 1$, it becomes positive and takes energy out. Trajectories from inside and outside settle on the same closed loop, a **stable limit cycle**. For small $\mu$, such as 0.1, the cycle is almost a circle and the motion almost sinusoidal; for $\mu = 1$ it has the distorted shape in the figure.
+
+## Key takeaways
+
+- Near an equilibrium, a system behaves like $\delta\dot{\mathbf x} = \mathbf A\,\delta\mathbf x$, with $\mathbf A$ the Jacobian at the equilibrium.
+- Eigenvectors give the directions in which disturbances evolve, eigenvalues how fast they grow, decay or oscillate.
+- All real parts negative: asymptotically stable. Zero: marginally stable. Any positive: unstable.
+- The linear test is local: an unstable equilibrium can still be surrounded by a stable limit cycle, as in the Van der Pol oscillator.

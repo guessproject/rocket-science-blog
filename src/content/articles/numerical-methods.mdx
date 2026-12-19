@@ -1,0 +1,137 @@
+---
+title: "How computers solve equations: Newton, Euler and Runge–Kutta"
+description: "Most equations in astrodynamics have no formula for their answer. Two families of algorithms do the work instead: root finders that home in on a solution, and integrators that step a trajectory forward in time."
+pubDate: 2026-12-19
+topic: dynamical-systems
+level: intermediate
+inShort: "When an equation cannot be solved on paper, a computer solves it by trial and improvement. Root finders such as bisection, the secant method and Newton's method home in on the value that makes a function zero: Newton can reach full precision in four steps, but may fly off if started badly. Integrators step a trajectory forward in time: Euler's method is simple and inaccurate, RK4 is the classic workhorse, and variable-step methods like RK45 take small steps where things change fast and large ones where they don't."
+notebook: Dynamic_Systems/01-Numerical_Methods.ipynb
+tags: [numerical-methods, root-finding, newton-raphson, runge-kutta, numerical-integration]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import rootFinding from '../../assets/dynamics/root-finding.svg';
+import eulerRk4 from '../../assets/dynamics/euler-rk4.svg';
+import rk45Steps from '../../assets/dynamics/rk45-steps.svg';
+
+Kepler's equation, Lambert's problem, the three-body problem: in this blog we keep meeting equations that have no closed-form answer. **Numerical methods** replace such a problem with a finite list of arithmetic operations a computer can carry out, and give an answer as accurate as we need. Two families cover most of what an orbit analyst does: finding where a function is zero, and integrating differential equations in time.
+
+## Finding roots
+
+The first problem is: given $f(x)$, find $x^*$ such that $f(x^*) = 0$. The notebook uses $f(x) = x^3 - 2x - 5$, whose root is $x^* = 2.0945514815$.
+
+**Bisection** is the simplest method. If $f(a)$ and $f(b)$ have opposite signs and $f$ is continuous, a root must lie between them. Evaluate $f$ at the midpoint, keep the half where the sign still changes, and repeat. The interval halves at every step, so after $n$ steps
+
+$$
+e_n \le \frac{b-a}{2^n}.
+$$
+
+It never fails, but it is slow: about 40 steps for twelve correct digits.
+
+**Newton's method** replaces $f$ by its tangent line at the current guess and jumps to where the tangent crosses zero:
+
+$$
+x_{k+1} = x_k - \frac{f(x_k)}{f'(x_k)}.
+$$
+
+Near the root the error is roughly squared at every step, $e_{k+1} \approx C e_k^2$, so the number of correct digits doubles.
+
+**The secant method** uses the same idea without the derivative, replacing $f'$ by the slope through the last two guesses:
+
+$$
+x_{k+1} = x_k - f(x_k)\,\frac{x_k - x_{k-1}}{f(x_k) - f(x_{k-1})}.
+$$
+
+Its order of convergence is the golden ratio, 1.618: between bisection and Newton.
+
+<figure>
+  <Image src={rootFinding} alt="Log-scale plot of the error of three root-finding methods on x cubed minus 2x minus 5: bisection shrinks the error by half each step and needs about 50 steps for full precision, the secant method converges in 6 steps and Newton in 4" />
+</figure>
+
+The difference is dramatic. From $x_0 = 2$, Newton's errors are $5 \times 10^{-3}$, $2 \times 10^{-5}$, $2 \times 10^{-10}$ and then machine precision.
+
+For vector problems, $\mathbf f(\mathbf x) = \mathbf 0$ with $n$ unknowns, the derivative becomes the **Jacobian matrix** $\mathbf J = \partial\mathbf f/\partial\mathbf x$, and each Newton step solves a linear system:
+
+$$
+\mathbf x_{k+1} = \mathbf x_k - \mathbf J_k^{-1}\,\mathbf f(\mathbf x_k).
+$$
+
+## A root-finding problem from orbit design
+
+A satellite circles the Earth at $r_0 = 6\,900$ km with $V_0 = 7.6$ km/s. A prograde burn $\Delta V$ raises its semi-major axis to
+
+$$
+a = \left[\frac{2}{r_0} - \frac{(V_0 + \Delta V)^2}{\mu}\right]^{-1}.
+$$
+
+Which $\Delta V$ gives a chosen $a$? That is a root of $f(\Delta V) = a(\Delta V) - a_{\text{target}}$.
+
+- For $a = 10\,000$ km, Newton from $\Delta V_0 = 0.5$ km/s converges to **1.0992 km/s** in a few steps.
+- For $a = 42\,164$ km, an apogee at geostationary height, the answer is **2.6996 km/s**. But Newton from 0.5 km/s fails: the iterates jump to 13.7, then 305, then millions of km/s. The function has a singularity at $\Delta V = 3.15$ km/s, where the orbit becomes a parabola and $a$ goes to infinity. The tangent line from a poor starting point overshoots past it. Starting from 2.3 km/s instead, Newton converges in a handful of steps.
+
+That is the practical rule: Newton is fast but needs a good first guess. A common recipe is a few safe bisection steps first, then Newton to finish.
+
+## Stepping through time
+
+The second problem is an ordinary differential equation,
+
+$$
+\frac{dy}{dt} = f(t, y), \qquad y(t_0) = y_0,
+$$
+
+where $y$ can be a whole state vector, such as a satellite's position and velocity. A **fixed-step integrator** advances it by the same $\Delta t$ every time.
+
+**Euler's method** follows the current slope for one step:
+
+$$
+y_{n+1} = y_n + \Delta t\, f(t_n, y_n).
+$$
+
+**The classical fourth-order Runge–Kutta method (RK4)** samples the slope four times inside the step, at the start, twice at the midpoint and at the end, and combines them with Simpson-like weights:
+
+$$
+\begin{aligned}
+k_1 &= f(t_n, y_n), &
+k_2 &= f\!\left(t_n + \tfrac{\Delta t}{2},\, y_n + \tfrac{\Delta t}{2}k_1\right),\\
+k_3 &= f\!\left(t_n + \tfrac{\Delta t}{2},\, y_n + \tfrac{\Delta t}{2}k_2\right), &
+k_4 &= f(t_n + \Delta t,\, y_n + \Delta t\, k_3),
+\end{aligned}
+$$
+
+$$
+y_{n+1} = y_n + \frac{\Delta t}{6}\left(k_1 + 2k_2 + 2k_3 + k_4\right).
+$$
+
+The notebook's first test is a body falling without drag. RK4 is exact there, because the true height is a parabola in time, while Euler with a 0.5 s step ends 24.5 m too high after 10 s. An orbit is a much harsher test:
+
+<figure>
+  <Image src={eulerRk4} alt="Left: three circular orbits integrated with a 60-second step, Euler spirals outwards while RK4 stays on the circle. Right: log-log plot of the position error after one orbit versus step size, Euler error proportional to the step, RK4 to the fourth power of the step" />
+</figure>
+
+With a 60-second step, Euler spirals outwards and ends 8 500 km higher after three orbits; RK4 is off by 4 m. The right panel shows why: halving the step halves Euler's error, but divides RK4's by 16. RK4 is a **fourth-order** method, Euler a first-order one.
+
+## Letting the step choose itself
+
+Why use the same step everywhere? On an eccentric orbit the satellite races through perigee and crawls past apogee. A **variable-step integrator** estimates its own error at every step and adapts.
+
+The common recipe is an **embedded Runge–Kutta pair** such as Dormand–Prince, known as RK45. With the same function evaluations it computes a fourth-order and a fifth-order estimate of the next state. Their difference $E$ estimates the error, which is compared with a tolerance $\text{Tol} = \text{Tol}_{abs} + \text{Tol}_{rel}\,\|y_n\|$. If $E \le \text{Tol}$ the step is accepted; if not, it is redone with a smaller step,
+
+$$
+\Delta t_{\text{new}} = S\,\Delta t\left(\frac{\text{Tol}}{E}\right)^{1/5},
+$$
+
+with a safety factor $S$ around 0.8–0.9. After a successful step the same formula lets the step grow.
+
+<figure>
+  <Image src={rk45Steps} alt="One orbit of a Molniya-like ellipse integrated with an adaptive RK45 integrator: the accepted steps, shown as dots, crowd together near perigee, where steps last about 55 seconds, and spread out near apogee, where they last about 17 minutes" />
+</figure>
+
+On a 12-hour Molniya-like orbit, RK45 needs 142 steps: about a minute long at perigee, about 17 minutes at apogee. A fixed-step method would have to use the short perigee step all the way round.
+
+## Key takeaways
+
+- Bisection is slow but cannot fail; the secant method is faster and needs no derivative; Newton doubles the correct digits at each step but needs a good starting point.
+- In orbit design a poor first guess can send Newton past a singularity, as for a burn to geostationary height started at 0.5 km/s.
+- Euler's method is first order, RK4 fourth order: halve the step and RK4's error drops 16 times.
+- Variable-step integrators such as RK45 compare two estimates of each step and adapt the step size, taking small steps only where the solution changes fast.

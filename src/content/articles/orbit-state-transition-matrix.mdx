@@ -1,0 +1,127 @@
+---
+title: "The state transition matrix of an orbit"
+description: "The two-body problem is nonlinear, so one formula cannot carry every error forward. Its state transition matrix can: 36 extra equations that turn a small error at the start into its effect hours or days later."
+pubDate: 2026-12-19
+topic: dynamical-systems
+level: advanced
+inShort: "Integrating a satellite's equations of motion tells you where it goes. It does not tell you how an error in its starting position or velocity will grow, which is what navigation, orbit determination and manoeuvre planning need. The state transition matrix answers that. For the two-body problem it is found by integrating 36 extra equations alongside the orbit, driven by the gravity gradient. A push of 1 m/s along the track of a low orbit makes the satellite fall about 17 km behind every orbit, and the matrix predicts it to within metres."
+notebook: Dynamic_Systems/04-Non_linear_Systems_the_Two_body_Problem.ipynb
+tags: [state-transition-matrix, two-body-problem, gravity-gradient, sensitivity, orbit-determination]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import orbitStm from '../../assets/dynamics/orbit-stm.svg';
+
+The [previous articles](../what-is-a-state-space/) introduced the state transition matrix (STM) on springs and pendulums. Here we apply it to the system that matters most in this blog: a satellite in orbit.
+
+## The two-body problem as a dynamical system
+
+The satellite's state is its position and velocity, $\mathbf x = [\mathbf r,\ \mathbf v]^\mathsf{T}$, and the two-body equations are
+
+$$
+\dot{\mathbf x} = \mathbf f(\mathbf x) =
+\begin{bmatrix} \mathbf v \\[1mm] -\dfrac{\mu}{r^3}\,\mathbf r \end{bmatrix}.
+$$
+
+Because of the $r^{-3}$, the system is **nonlinear**. Integrating it gives the trajectory, but on its own it does not say:
+
+- how sensitive the trajectory is to errors in the initial state;
+- how an initial uncertainty (a covariance) evolves;
+- which perturbations grow fastest;
+- how to correct the initial state to hit a target;
+- whether a periodic orbit is stable;
+- how later measurements depend on the initial state.
+
+All of these need the STM.
+
+## The variational equations of an orbit
+
+Linearising around the reference orbit gives $\delta\dot{\mathbf x} = \mathbf A(t)\,\delta\mathbf x$, with
+
+$$
+\mathbf A(t) =
+\begin{bmatrix}
+\dfrac{\partial \mathbf v}{\partial \mathbf r} & \dfrac{\partial \mathbf v}{\partial \mathbf v} \\[3mm]
+\dfrac{\partial \mathbf a}{\partial \mathbf r} & \dfrac{\partial \mathbf a}{\partial \mathbf v}
+\end{bmatrix}
+=
+\begin{bmatrix} \mathbf 0 & \mathbf I \\ \mathbf G(\mathbf r) & \mathbf 0 \end{bmatrix}.
+$$
+
+The only interesting block is the **gravity gradient matrix**, the second derivatives of the potential $\mu/r$:
+
+$$
+\mathbf G(\mathbf r) = \mu\left(\frac{3\,\mathbf r\mathbf r^\mathsf{T}}{r^5} - \frac{\mathbf I}{r^3}\right)
+= \frac{\mu}{r^5}
+\begin{bmatrix}
+3x^2 - r^2 & 3xy & 3xz \\
+3xy & 3y^2 - r^2 & 3yz \\
+3xz & 3yz & 3z^2 - r^2
+\end{bmatrix}.
+$$
+
+It changes as the satellite moves, so $\mathbf A$ is time-varying. It is the same physics as the $3n^2x$ term of the [rendezvous equations](../rendezvous-hcw-equations/): a satellite slightly lower feels slightly stronger gravity.
+
+The STM obeys $\dot{\boldsymbol\Phi} = \mathbf A(t)\boldsymbol\Phi$ with $\boldsymbol\Phi(t_0, t_0) = \mathbf I_{6\times6}$. Integrated together with the orbit, that is $6 + 36 = 42$ equations.
+
+## Reading the matrix
+
+Each entry answers one question: *if I change initial component $j$ slightly, how much does final component $i$ change?* The notebook's example: if $\Phi_{1,5} = \partial x(t)/\partial v_{y0} = 2\,400$ s, then an initial error of 1 mm/s in $v_y$ becomes about 2.4 m in $x$ at time $t$.
+
+It is natural to split the matrix into four $3 \times 3$ blocks:
+
+$$
+\boldsymbol\Phi(t, t_0) =
+\begin{bmatrix} \boldsymbol\Phi_{rr} & \boldsymbol\Phi_{rv} \\ \boldsymbol\Phi_{vr} & \boldsymbol\Phi_{vv} \end{bmatrix},
+\qquad
+\begin{aligned}
+\delta\mathbf r(t) &\approx \boldsymbol\Phi_{rr}\,\delta\mathbf r_0 + \boldsymbol\Phi_{rv}\,\delta\mathbf v_0,\\
+\delta\mathbf v(t) &\approx \boldsymbol\Phi_{vr}\,\delta\mathbf r_0 + \boldsymbol\Phi_{vv}\,\delta\mathbf v_0.
+\end{aligned}
+$$
+
+| Block | Meaning | Unit |
+|---|---|---|
+| $\boldsymbol\Phi_{rr}$ | final position from initial position | none |
+| $\boldsymbol\Phi_{rv}$ | final position from initial velocity | time |
+| $\boldsymbol\Phi_{vr}$ | final velocity from initial position | 1/time |
+| $\boldsymbol\Phi_{vv}$ | final velocity from initial velocity | none |
+
+The units are a warning: a value of 1 000 in $\boldsymbol\Phi_{rv}$, in seconds, cannot be compared with a value of 1 in $\boldsymbol\Phi_{rr}$. Large entries mean nothing until the units are taken into account.
+
+## The STM at work
+
+Take a circular orbit 7 000 km from the Earth's centre and push the satellite forward by 1 m/s:
+
+<figure>
+  <Image src={orbitStm} alt="Left: along-track deviation of a satellite pushed forward by 1 metre per second, followed for ten orbits; it falls behind by about 175 kilometres and the state transition matrix prediction overlaps the truth. Right: the error of the prediction after one orbit grows with the square of the push" />
+</figure>
+
+The satellite falls **behind**, as it did in the [rendezvous article](../rendezvous-hcw-equations/): 175 km after ten orbits, with a small wobble each orbit. The STM prediction lies on top of the true, fully nonlinear deviation. The right panel shows its limit: the prediction error after one orbit grows with the square of the push. It is 24 m for 1 m/s and 2.4 km for 10 m/s, because the STM is a first-order approximation.
+
+## An STM you can write down
+
+In Cartesian coordinates the STM has to be integrated. In Keplerian elements, $\boldsymbol\alpha = [a,\ e,\ i,\ \Omega,\ \omega,\ M]^\mathsf{T}$, the two-body problem is so simple that the STM has a closed form. Five elements stay constant and only the mean anomaly moves, $M(t) = M_0 + n(t - t_0)$, with $n = \sqrt{\mu/a^3}$. Since $\partial n/\partial a = -3n/(2a)$:
+
+$$
+\boldsymbol\Phi_{\text{Kep}}(t, t_0) =
+\begin{bmatrix}
+1 & 0 & 0 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 \\
+0 & 0 & 0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 0 & 1 & 0 \\
+-\dfrac{3n}{2a}(t - t_0) & 0 & 0 & 0 & 0 & 1
+\end{bmatrix}.
+$$
+
+The only coupling is the bottom-left entry: a change in semi-major axis changes the period and accumulates into a growing along-track offset. That is the drift in the figure. The 1 m/s push raises $a$ by 1.86 km, and $-3\pi\,\delta a$ per orbit gives the 17.5 km per orbit the numerical STM found. This form is exact, but only away from circular and equatorial orbits, where the classical elements become singular; there, equinoctial elements are used instead.
+
+## Key takeaways
+
+- The two-body problem is nonlinear; its STM follows from variational equations driven by the gravity gradient matrix $\mathbf G(\mathbf r)$.
+- Orbit and STM are integrated together: $6 + 36 = 42$ equations.
+- The four blocks of the STM link position and velocity at both ends; their units differ, so raw magnitudes are not comparable.
+- A 1 m/s along-track push on a 7 000 km orbit gives 17.5 km of drift per orbit, which the STM predicts to within metres; its error grows with the square of the perturbation.
+- In Keplerian elements the STM is almost the identity: only the semi-major axis feeds into the mean anomaly.

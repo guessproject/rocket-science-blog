@@ -52,10 +52,10 @@ Each article is the accessible, intuition-first companion of a notebook in
 | 9 | Astrodynamics | 🟡 | [Rendezvous and docking: the Clohessy–Wiltshire equations](https://guessproject.github.io/rocket-science-blog/articles/rendezvous-hcw-equations/) | Astrodynamics/10 Proximity Operations | published |
 | 10 | Astrodynamics | 🔴 | [Three bodies: Lagrange points, the Jacobi constant and where a spacecraft can go](https://guessproject.github.io/rocket-science-blog/articles/three-body-problem/) | Astrodynamics/11 Three-Body Problem | published |
 | 11 | History | 🟢 | [From Ptolemy to Newton: how we learned how the sky moves](https://guessproject.github.io/rocket-science-blog/articles/from-ptolemy-to-newton/) | none | published |
-| 12 | Dynamical systems | 🟢 | What is a state? Linear and nonlinear systems | Dynamic_Systems/02 | planned |
-| 13 | Dynamical systems | 🟡 | How computers solve equations: Newton, Euler, Runge-Kutta | Dynamic_Systems/01 | planned |
-| 14 | Dynamical systems | 🟡 | Stability from eigenvalues | Dynamic_Systems/03 | planned |
-| 15 | Dynamical systems | 🔴 | The state transition matrix of an orbit | Dynamic_Systems/04 | planned |
+| 12 | Dynamical systems | 🟡 | [What is a state space? Linear systems, nonlinear systems and the state transition matrix](https://guessproject.github.io/rocket-science-blog/articles/what-is-a-state-space/) | Dynamic_Systems/02 | published |
+| 13 | Dynamical systems | 🟡 | [How computers solve equations: Newton, Euler and Runge–Kutta](https://guessproject.github.io/rocket-science-blog/articles/numerical-methods/) | Dynamic_Systems/01 | published |
+| 14 | Dynamical systems | 🟡 | [Stability from eigenvalues](https://guessproject.github.io/rocket-science-blog/articles/stability-from-eigenvalues/) | Dynamic_Systems/03 | published |
+| 15 | Dynamical systems | 🔴 | [The state transition matrix of an orbit](https://guessproject.github.io/rocket-science-blog/articles/orbit-state-transition-matrix/) | Dynamic_Systems/04 | published |
 | 16 | Estimation | 🟢 | The estimation problem: forward, inverse, observability | Observation_and_Estimation/01 | planned |
 | 17 | Estimation | 🟢 | Mean, variance and the normal distribution | Observation_and_Estimation/02 | planned |
 | 18 | Estimation | 🟡 | Random walks and Gauss-Markov processes | Observation_and_Estimation/03 | planned |
@@ -69,4 +69,4 @@ Each article is the accessible, intuition-first companion of a notebook in
 | 26 | Orbit determination | 🔴 | Batch least squares for an orbit | Orbit_Determination/02 | planned |
 | 27 | Orbit determination | 🔴 | Process noise: modelling what we don't know | Orbit_Determination/05 | planned |
 
-Suggested publishing order for the next articles alternates topics: 12, 16, 17, …
+Suggested publishing order for the next articles: 16, 17, 23, …

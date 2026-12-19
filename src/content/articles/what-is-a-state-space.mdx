@@ -1,0 +1,167 @@
+---
+title: "What is a state space? Linear systems, nonlinear systems and the state transition matrix"
+description: "Everything a system needs to know about its future fits in a short list of numbers, its state. For linear systems one matrix carries that state forward exactly; for nonlinear ones the same matrix still tells us how small errors grow."
+pubDate: 2026-12-19
+topic: dynamical-systems
+level: intermediate
+inShort: "The state of a system is the smallest set of numbers that fixes its future: for a spacecraft, position and velocity. Its evolution is a first-order differential equation. If that equation is linear, a single matrix, the state transition matrix, maps any initial state to the state at a later time, exactly. Real systems are usually nonlinear, like a pendulum swinging high, but the same matrix still works for small deviations around a reference motion: it tells us how an initial error grows, which is the basis of navigation and orbit determination."
+notebook: Dynamic_Systems/02-Dynamic_Systems_and_State_Transition_Matrix.ipynb
+tags: [state-space, linear-systems, nonlinear-systems, state-transition-matrix, linearisation, jacobian]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import pendulum from '../../assets/dynamics/pendulum.svg';
+import pendulumStm from '../../assets/dynamics/pendulum-stm.svg';
+
+A **dynamical system** is anything whose present condition shapes its future: a spacecraft, a bridge swaying in the wind, an electrical circuit, a guidance law. To work with such systems we need a compact way to say "where it is now". That is the **state**.
+
+## The state
+
+The state is the set of variables that contains everything needed to predict the system's future:
+
+$$
+\mathbf x(t) = \begin{bmatrix} x_1(t) & x_2(t) & \dots & x_n(t) \end{bmatrix}^\mathsf{T}.
+$$
+
+A spacecraft's position alone is not enough to predict where it will go; its velocity is needed too. Its state is therefore the six numbers
+
+$$
+\mathbf x = \begin{bmatrix} x & y & z & v_x & v_y & v_z \end{bmatrix}^\mathsf{T},
+$$
+
+the same [state vector](../kepler-and-orbital-elements/) that the orbital elements describe in another way. How the state changes is given by a first-order differential equation,
+
+$$
+\dot{\mathbf x} = \mathbf f(t, \mathbf x).
+$$
+
+## A linear system: the damped spring
+
+A mass $m$ on a spring of stiffness $k$, with a damper $\nu$, obeys $m\ddot x = -kx - \nu\dot x$. That is one second-order equation; with the state $x_1 = x$, $x_2 = \dot x$ it becomes two first-order ones:
+
+$$
+\frac{d}{dt}\begin{bmatrix} x_1 \\ x_2 \end{bmatrix} =
+\begin{bmatrix} 0 & 1 \\ -\dfrac{k}{m} & -\dfrac{\nu}{m} \end{bmatrix}
+\begin{bmatrix} x_1 \\ x_2 \end{bmatrix},
+\qquad\text{or}\qquad
+\dot{\mathbf x} = \mathbf A\,\mathbf x.
+$$
+
+The **state matrix** $\mathbf A$ is the Jacobian $\partial\mathbf f/\partial\mathbf x$, the matrix of partial derivatives of the dynamics. Here it is constant, so the system is **linear time-invariant** (LTI); if its entries changed with time, it would be time-varying.
+
+## The state transition matrix
+
+For any linear system, $\dot{\mathbf x} = \mathbf A(t)\mathbf x$, there is a matrix that carries the state from one time to another:
+
+$$
+\mathbf x(t) = \boldsymbol\Phi(t, t_0)\,\mathbf x(t_0).
+$$
+
+This **state transition matrix** (STM) obeys the same equation as the state,
+
+$$
+\dot{\boldsymbol\Phi}(t, t_0) = \mathbf A(t)\,\boldsymbol\Phi(t, t_0), \qquad \boldsymbol\Phi(t_0, t_0) = \mathbf I,
+$$
+
+and has two useful properties: propagation can be split into steps, $\boldsymbol\Phi(t_2, t_0) = \boldsymbol\Phi(t_2, t_1)\boldsymbol\Phi(t_1, t_0)$, and going backwards is the inverse, $\boldsymbol\Phi^{-1}(t, t_0) = \boldsymbol\Phi(t_0, t)$.
+
+Each entry is a **sensitivity**,
+
+$$
+\Phi_{ij}(t, t_0) = \frac{\partial x_i(t)}{\partial x_j(t_0)}:
+$$
+
+column $j$ says how a unit change in the $j$-th initial component shows up in every component later on.
+
+For an LTI system the STM is a matrix exponential,
+
+$$
+\boldsymbol\Phi(t, t_0) = e^{\mathbf A (t - t_0)} = \mathbf I + \mathbf A\,\Delta t + \frac{\mathbf A^2\Delta t^2}{2!} + \dots
+$$
+
+For motion at constant velocity, $\dot x = v$, $\dot v = 0$, the series stops after two terms because $\mathbf A^2 = 0$:
+
+$$
+\boldsymbol\Phi = \begin{bmatrix} 1 & t - t_0 \\ 0 & 1 \end{bmatrix}.
+$$
+
+The position shifts by velocity times time, as it should, and the velocity stays put.
+
+## A nonlinear system: the pendulum
+
+A frictionless pendulum obeys
+
+$$
+\ddot\theta = -\frac{g}{l}\sin\theta.
+$$
+
+With the state $(\theta, \omega)$ the equations are $\dot\theta = \omega$, $\dot\omega = -(g/l)\sin\theta$, and the sine cannot be written as a matrix times the state. The system is **nonlinear**. Its Jacobian still exists, but it depends on where the pendulum is:
+
+$$
+\mathbf A(t) = \begin{bmatrix} 0 & 1 \\ -\dfrac{g}{l}\cos\theta(t) & 0 \end{bmatrix}.
+$$
+
+For small angles, $\sin\theta \approx \theta$, and the pendulum becomes a linear oscillator with a constant $\mathbf A$ and the STM
+
+$$
+\boldsymbol\Phi(t, t_0) =
+\begin{bmatrix}
+\cos \Omega\Delta t & \dfrac{1}{\Omega}\sin \Omega\Delta t \\
+-\Omega \sin \Omega\Delta t & \cos \Omega\Delta t
+\end{bmatrix},
+\qquad \Omega = \sqrt{g/l}.
+$$
+
+<figure>
+  <Image src={pendulum} alt="Angle of a pendulum versus time, nonlinear model and linearised model: released from 10 degrees the two curves overlap, released from 120 degrees the nonlinear pendulum has a much longer period than the linear one" />
+</figure>
+
+**Linearisation** is excellent at 10° and wrong at 120°: a real pendulum swinging high takes much longer per swing.
+
+## The STM of a nonlinear system
+
+For a nonlinear system there is no single matrix that maps every initial state to its future. But there is one for small deviations around a chosen reference motion $\bar{\mathbf x}(t)$. Write the true state as $\mathbf x = \bar{\mathbf x} + \delta\mathbf x$, expand $\mathbf f$ to first order and subtract the reference equation:
+
+$$
+\delta\dot{\mathbf x}(t) = \mathbf A(t)\,\delta\mathbf x(t), \qquad
+\mathbf A(t) = \left.\frac{\partial\mathbf f}{\partial\mathbf x}\right|_{\bar{\mathbf x}(t)}.
+$$
+
+These are the **variational equations**. They are linear, so they have an STM, and
+
+$$
+\delta\mathbf x(t) \approx \boldsymbol\Phi(t, t_0)\,\delta\mathbf x(t_0).
+$$
+
+The difference from the linear case matters. The STM now depends on the reference trajectory, it is only first-order accurate, and its accuracy drops as the deviation grows or the time gets longer:
+
+<figure>
+  <Image src={pendulumStm} alt="Deviation of a perturbed pendulum from a nominal swing released at 60 degrees, true value versus the prediction of the state transition matrix: for a 2-degree perturbation the two curves almost coincide, for a 10-degree perturbation the prediction drifts away from the truth" />
+</figure>
+
+Around a swing released at 60°, a 2° change in the starting angle is predicted almost perfectly: the true deviation peaks at 5.6°, the STM says 5.4°. A 10° change is predicted much worse, 27° against a true 32°.
+
+A small worked example from the notebook shows how the STM mixes errors. With
+
+$$
+\boldsymbol\Phi = \begin{bmatrix} 1.20 & 0.10 \\ 0.35 & 0.90 \end{bmatrix},\qquad
+\delta\mathbf x_0 = \begin{bmatrix} 0.01 \\ -0.02 \end{bmatrix}
+\quad\Rightarrow\quad
+\delta\mathbf x_f = \begin{bmatrix} 0.010 \\ -0.0145 \end{bmatrix},
+$$
+
+each final error has contributions from both initial ones; the off-diagonal terms measure that coupling.
+
+## Computing it in practice
+
+For an $n$-dimensional state, the reference trajectory and the STM are integrated together: $n$ equations for $\bar{\mathbf x}$ and $n^2$ for $\boldsymbol\Phi$. For a spacecraft that is $6 + 36 = 42$ equations. The extra 36 do not improve the trajectory; they provide all its first-order sensitivities at once, which is what navigation, orbit determination, trajectory correction and optimisation need. The next articles use the STM for [stability](../stability-from-eigenvalues/) and for [an orbit](../orbit-state-transition-matrix/).
+
+For a periodic orbit of period $T$, the STM over one period, $\mathbf M = \boldsymbol\Phi(t_0 + T, t_0)$, is the **monodromy matrix**. Its eigenvalues say what a perturbation does after each revolution: it grows along directions with $|\lambda| > 1$, shrinks along those with $|\lambda| < 1$, and neither grows nor shrinks when $|\lambda| = 1$.
+
+## Key takeaways
+
+- The state is the smallest set of numbers that fixes a system's future; a spacecraft's is its position and velocity.
+- For linear systems the state transition matrix maps any initial state to any later one exactly; for constant $\mathbf A$ it is $e^{\mathbf A(t - t_0)}$.
+- Nonlinear systems can be linearised around a reference motion; the STM then propagates small deviations, to first order only.
+- Each STM entry is a sensitivity $\partial x_i(t)/\partial x_j(t_0)$; for a spacecraft the trajectory and its STM take 42 equations.

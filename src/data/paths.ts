@@ -29,7 +29,7 @@ export const PATHS = [
     blurb: 'The full journey: dynamics, uncertainty and estimation, ending with real orbit determination.',
     steps: [
       { slug: 'why-satellites-dont-fall', title: 'Why doesn\'t a satellite fall?' },
-      { slug: 'what-is-a-state-space', title: 'What is a state space?' },
+      { slug: 'what-is-a-state-space', title: 'What is a state space? Linear systems, nonlinear systems and the state transition matrix' },
       { slug: 'normal-distribution', title: 'The uncertainty of a measurement: the normal distribution' },
       { slug: 'least-squares', title: 'Least squares, from line fitting to weighted least squares' },
       { slug: 'kalman-filter-step-by-step', title: 'The Kalman filter, step by step' },
