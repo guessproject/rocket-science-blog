@@ -17,13 +17,30 @@ import retrograde from '../../assets/history/retrograde.svg';
 import galileo from '../../assets/history/galileo.svg';
 import kepler from '../../assets/history/kepler.svg';
 import newton from '../../assets/history/newton.svg';
+import copernicusPortrait from '../../assets/history/sources/copernicus-portrait.jpg';
+import galileoPortrait from '../../assets/history/sources/galileo-portrait.jpg';
+import keplerPortrait from '../../assets/history/sources/kepler-portrait.jpg';
+import newtonPortrait from '../../assets/history/sources/newton-portrait.jpg';
+import deRevolutionibus from '../../assets/history/sources/de-revolutionibus-diagram.jpg';
+import dialogo from '../../assets/history/sources/dialogo-title-page.jpg';
+import telescope from '../../assets/history/sources/galileo-telescope.jpg';
+import prism from '../../assets/history/sources/prism.jpg';
 
 When a mission team plans a trajectory to the Moon or to Mars today, they use equations written more than three centuries ago. Getting to those equations took almost two thousand years. Along the way, people had to give up the idea that the Earth stands still at the centre of everything, accept that perfect circles are not what the sky is made of, and invent a new kind of physics.
 
-This is the story of how that happened, in five steps.
+What do we mean by astrodynamics? Griffin and French, in *Space Vehicle Design*, define it as "the study of the motion of man-made objects in space", under both natural forces and the ones we create, such as engine thrust. Taken literally, its history would start in the 1950s. But nobody can really understand it without its ancestors, astronomy and celestial mechanics.
+
+This is the story of how they got there, in five steps.
 
 <figure>
   <Image src={timeline} alt="Timeline: Ptolemy around 150 AD, Copernicus 1543, Kepler 1609 to 1619, Galileo 1610, Newton 1687, Sputnik 1957" />
+</figure>
+
+<figure class="gallery portraits">
+  <div><Image src={copernicusPortrait} alt="Portrait of Nicolaus Copernicus" width={160} /><span>Copernicus<br />1473–1543</span></div>
+  <div><Image src={galileoPortrait} alt="Portrait of Galileo Galilei" width={160} /><span>Galileo<br />1564–1642</span></div>
+  <div><Image src={keplerPortrait} alt="Portrait of Johannes Kepler" width={160} /><span>Kepler<br />1571–1630</span></div>
+  <div><Image src={newtonPortrait} alt="Portrait of Isaac Newton" width={160} /><span>Newton<br />1642–1727</span></div>
 </figure>
 
 ## The problem: planets that walk backwards
@@ -45,7 +62,11 @@ To match observations, Ptolemy added refinements, such as placing the Earth slig
 
 ## Copernicus: the Sun at the centre (1543)
 
-The idea that the Earth might move was not new. Aristarchus of Samos had suggested it in the 3rd century BC. But it was Nicolaus Copernicus, a Polish canon and astronomer, who worked it out mathematically. His book *De revolutionibus orbium coelestium* (*On the Revolutions of the Heavenly Spheres*) was published in 1543, the year he died.
+The idea that the Earth might move was not new. Aristarchus of Samos had suggested it in the 3rd century BC. But it was Nicolaus Copernicus, a Polish canon and astronomer, who worked it out mathematically. His book *De revolutionibus orbium coelestium* (*On the Revolutions of the Heavenly Spheres*) was published in 1543, just before his death. He had held it back for years, well aware of the trouble such an idea could bring him.
+
+<figure class="gallery">
+  <div><Image src={deRevolutionibus} alt="Copernicus's own diagram from De revolutionibus: concentric circles labelled with the planets, with the Sun (Sol) at the centre" width={260} /><span>The diagram in <em>De revolutionibus</em> (1543)</span></div>
+</figure>
 
 <figure>
   <Image src={copernicus} alt="Copernican system: Mercury, Venus, Earth with the Moon, Mars, Jupiter and Saturn on circular orbits around the Sun" />
@@ -57,11 +78,11 @@ Putting the Sun at the centre gave a natural order to the planets: the further f
   <Image src={retrograde} alt="Retrograde motion explained: lines of sight from the Earth to Mars at seven moments; projected on the sky, Mars moves forward, backward between positions 3 and 5, then forward again" />
 </figure>
 
-Copernicus still assumed circular orbits, so his model also needed small epicycles and was not more accurate than Ptolemy's. What it offered was a simpler, more coherent picture. Proof would have to wait for better observations.
+Copernicus still assumed circular orbits, so his model also needed small epicycles and was not more accurate than Ptolemy's. What it offered was a simpler, more coherent picture, and one with enormous consequences: once the Earth was no longer the centre of creation, philosophy and religion had to rethink their place in the universe too. Proof would have to wait for better observations.
 
 ## Galileo: looking through a telescope (1610)
 
-In 1609 Galileo Galilei, a professor in Padua, built his own telescope and pointed it at the sky. What he saw, published in 1610 in *Sidereus Nuncius* (*The Starry Messenger*), changed the debate.
+Galileo Galilei started out studying medicine, but soon turned to mechanics and hydraulics, then to astronomy, teaching at the universities of Pisa and Padua. He was convinced by the Copernican system and, crucially, was the first to use the telescope as a scientific instrument. In 1609 he built his own and pointed it at the sky. What he saw, published in 1610 in *Sidereus Nuncius* (*The Starry Messenger*), changed the debate.
 
 <figure>
   <Image src={galileo} alt="Galileo's observations: Jupiter with four moons changing position over six nights; Venus phases from a large crescent to a small almost full disc" />
@@ -70,11 +91,16 @@ In 1609 Galileo Galilei, a professor in Padua, built his own telescope and point
 - **Four moons orbiting Jupiter.** Night after night, four small "stars" changed position around Jupiter. They were moons going around it. So not everything in the sky goes around the Earth.
 - **The phases of Venus.** Venus shows a full cycle of phases, like the Moon, and looks much larger as a crescent than when nearly full. In Ptolemy's system Venus always stays between the Earth and the Sun, so it could never appear full. The observations only make sense if Venus orbits the Sun.
 
-Galileo also studied how bodies fall and move on Earth, and laid the groundwork for the idea of inertia: an object keeps moving unless something acts on it. His public defence of the Copernican system, *Dialogue Concerning the Two Chief World Systems* (1632), led to his trial by the Roman Inquisition in 1633 and to house arrest for the rest of his life.
+Galileo also studied how bodies fall and move on Earth, and laid the groundwork for the idea of inertia: an object keeps moving unless something acts on it. From about 1610 his writings increasingly worried the Roman Catholic Church, which saw them as contradicting the Scriptures. The break came with his *Dialogo sopra i due massimi sistemi del mondo* (*Dialogue Concerning the Two Chief World Systems*, 1632), which openly argued for the Copernican system over the geocentric one. In 1633 the Roman Inquisition forced him to recant and banned the book. Galileo spent the rest of his life confined to his villa at Arcetri, near Florence, where he went blind and died in 1642. Only in 1992, 359 years after the trial, did the Church officially acknowledge its error.
+
+<figure class="gallery portraits">
+  <div><Image src={telescope} alt="Galileo's telescope: two long wooden tubes on an ornate stand" width={200} /><span>Galileo's telescope</span></div>
+  <div><Image src={dialogo} alt="Title page of Galileo's Dialogo sopra i due massimi sistemi del mondo, Florence 1632" width={220} /><span>Title page of the <em>Dialogo</em> (Florence, 1632)</span></div>
+</figure>
 
 ## Kepler: the orbits are ellipses (1609–1619)
 
-At the same time, in Prague, Johannes Kepler was working with the most precise naked-eye observations ever made, collected over decades by the Danish astronomer Tycho Brahe. Kepler tried for years to fit the orbit of Mars with circles. His best circular model still disagreed with Tycho's data by 8 arcminutes, about a quarter of the width of the full Moon. Kepler trusted the data, abandoned the circles, and found three laws:
+At the same time, in Prague, Johannes Kepler was working with the most precise naked-eye observations ever made, collected over decades by the Danish astronomer Tycho Brahe. In 1601, after Tycho's death, Kepler became imperial mathematician at the court of Rudolf II and inherited his data. He focused on Mars, whose fairly eccentric orbit was the hardest to explain. Kepler tried for years to fit the orbit of Mars with circles. His best circular model still disagreed with Tycho's data by 8 arcminutes, about a quarter of the width of the full Moon. Kepler trusted the data, abandoned the circles, and found three laws:
 
 1. **Planets move on ellipses, with the Sun at one focus.**
 2. **A line from the Sun to a planet sweeps equal areas in equal times**, so a planet moves faster when it is close to the Sun.
@@ -84,11 +110,27 @@ At the same time, in Prague, Johannes Kepler was working with the most precise n
   <Image src={kepler} alt="Kepler's laws: an ellipse with the Sun at one focus; two shaded sectors of equal area, one short and wide near the Sun, one long and thin far from it" />
 </figure>
 
-The first two appeared in *Astronomia nova* (1609), the third in *Harmonices Mundi* (1619). With them, planetary positions could be predicted far better than ever before, without a single epicycle. But Kepler's laws describe *how* the planets move, not *why*.
+The first two appeared in *Astronomia nova* (1609), the third in *Harmonices Mundi* (1619). With them, planetary positions could be predicted far better than ever before, without a single epicycle. The ellipses are, to be fair, very close to circles, which is why the difference had been missed for so long; but the first law brought in geometry that orbital mechanics still uses, starting with the semi-major axis, which sets the size of an orbit. The second law says that the closer a planet is to the Sun, the faster it moves. The third says that the bigger the orbit, the longer it takes to go around it. But Kepler's laws describe *how* the planets move, not *why*.
 
 ## Newton: one law for the apple and the Moon (1687)
 
-The answer came from Isaac Newton. In 1687, encouraged and funded by his friend Edmond Halley, he published the *Philosophiæ Naturalis Principia Mathematica*. In it he stated his three laws of motion and the law of universal gravitation: every mass attracts every other mass with a force that grows with the masses and decreases with the **square of the distance**.
+The answer came from Isaac Newton, one of the few people in history who truly deserve the name of universal genius: philosopher, mathematician, physicist and even alchemist. Early in his career he developed the foundations of differential calculus, which he would need to prove his ideas on gravity. In optics he showed that a prism splits white light into the colours of the spectrum. Legend says that an apple falling in the garden of his country house made him wonder why the Moon does not fall in the same way.
+
+<figure class="gallery portraits">
+  <div><Image src={prism} alt="A beam of white light enters a triangular prism and comes out split into the colours of the spectrum" width={200} /><span>A prism splits white light into its colours</span></div>
+</figure>
+
+In 1687, encouraged and funded by his friend Edmond Halley, he published the *Philosophiæ Naturalis Principia Mathematica*. For more than two centuries it was the reference book of every student of mechanics. It opens with the three laws of motion:
+
+1. **A body stays at rest or keeps moving at constant velocity** unless an external force acts on it.
+2. **A force produces an acceleration** in its own direction, proportional to the force and inversely proportional to the mass: $F = ma$.
+3. **To every action there is an equal and opposite reaction.**
+
+Its third book contains the law of universal gravitation: two bodies of masses $M$ and $m$ attract each other with a force proportional to the product of the masses and inversely proportional to the **square of their distance** $r$:
+
+$$
+F = G\,\frac{M\,m}{r^2}
+$$
 
 Newton tested the idea with the Moon. An apple near the ground falls about 4.9 m in its first second. The Moon is about 60 Earth radii away, so if gravity weakens with the square of distance, it should pull the Moon $60^2 = 3\,600$ times more weakly. In one second the Moon should then "fall" towards the Earth, away from the straight line it would otherwise follow, by about $4.9\ \text{m} / 3\,600 \approx 1.4\ \text{mm}$. That is exactly what the Moon's observed orbit requires.
 
@@ -97,6 +139,9 @@ Newton tested the idea with the Moon. An apple near the ground falls about 4.9 m
 </figure>
 
 From his laws Newton could **derive** all three of Kepler's laws. He also showed that, depending on its speed, a body can move not only on an ellipse but also on a parabola or a hyperbola. The same force that drops an apple keeps the Moon in orbit and the planets around the Sun. In a text published after his death, Newton described a cannon on a mountain firing faster and faster until the cannonball goes all the way around the Earth: the first description of an artificial satellite.
+
+Newton himself knew how much he owed to those who came before. In a 1675 letter to Robert Hooke he wrote: "If I have seen further, it is by standing on the shoulders of giants."
+
 
 ## From Newton to Sputnik
 
