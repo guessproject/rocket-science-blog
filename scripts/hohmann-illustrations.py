@@ -93,6 +93,46 @@ for i, (col, lab) in enumerate([(S1, 'initial orbit'), (S2, 'transfer orbit'), (
 b += text(W/2, H - 18, 'Coast time = half the period of the transfer ellipse', 12, MUTED)
 svg('hohmann.svg', W, H, b, 'Hohmann transfer: an inner circular orbit, an outer circular orbit and half an ellipse tangent to both; the first burn is at the periapsis on the inner orbit, the second at the apoapsis on the outer orbit')
 
+# ---------- 2b. Bi-elliptic transfer geometry ----------
+W, H = 640, 512
+RBL = 'r<tspan font-size="9" dy="3">b</tspan><tspan dy="-3"></tspan>'  # r_b with a subscript
+b = text(W/2, 28, 'The bi-elliptic transfer: overshoot, then fall back', 14, FG, weight='600')
+ox, oy = 340, 232
+R1, R2, RB = 42, 120, 262
+b += f'<circle cx="{ox}" cy="{oy}" r="{R1}" fill="none" stroke="{S1}" stroke-width="2"/>'
+b += f'<circle cx="{ox}" cy="{oy}" r="{R2}" fill="none" stroke="{S3}" stroke-width="2"/>'
+def half_ellipse(rp, ra, upper):
+    a = (rp + ra)/2; c = a - rp; bm = math.sqrt(rp*ra)
+    ts = np.linspace(0, math.pi, 140) if upper else np.linspace(math.pi, 2*math.pi, 140)
+    return [(ox - c + a*math.cos(t), oy - bm*math.sin(t)) for t in ts]
+# Hohmann, for comparison (faint)
+b += f'<polyline points="{pts(half_ellipse(R1, R2, True))}" fill="none" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.7"/>'
+hx, hy = half_ellipse(R1, R2, True)[70]
+b += text(hx, hy + 16, 'Hohmann', 11, MUTED)
+# first transfer ellipse: r1 -> rb (upper half), second: rb -> r2 (lower half)
+b += f'<polyline points="{pts(half_ellipse(R1, RB, True))}" fill="none" stroke="{S2}" stroke-width="2.5"/>'
+b += f'<polyline points="{pts(half_ellipse(R2, RB, False))}" fill="none" stroke="{SUN}" stroke-width="2.5"/>'
+b += earth(ox, oy, 12, False)
+# radius r_b along the apse line
+b += f'<line x1="{ox}" y1="{oy}" x2="{ox - RB}" y2="{oy}" stroke="{MUTED}" stroke-dasharray="3 3" opacity="0.7"/>'
+b += text(ox - (RB + R2)/2 - 4, oy - 7, RBL, 13, FG, 'middle', '600', True)
+b += text(ox + R1*0.15, oy + R1 + 15, 'r₁', 13, S1, 'middle', '600')
+b += text(ox + R2*0.62 - 8, oy - R2*0.62 + 4, 'r₂', 13, S3, 'middle', '600')
+# burns (motion is counter-clockwise on screen)
+for (x, y, dy, lab, dx, anc) in [(ox + R1, oy, -40, 'Δv₁', 8, 'start'), (ox - RB, oy, 32, 'Δv₂', 10, 'start'), (ox + R2, oy, 36, 'Δv₃', 10, 'start')]:
+    b += arrow(x, y, x, y + dy, RED, 'aR', 3) + f'<circle cx="{x}" cy="{y}" r="5" fill="{FG}"/>'
+    b += text(x + dx, y + (dy*0.7 if dy < 0 else dy - 4), lab, 15, RED, anc, '600')
+# legend: orbits on one row, burns on the next
+x0 = 34
+for col, lab, w in [(S1, 'initial orbit', 118), (S2, '1st ellipse', 112), (SUN, '2nd ellipse', 112), (S3, 'final orbit', 112)]:
+    b += f'<line x1="{x0}" y1="56" x2="{x0 + 20}" y2="56" stroke="{col}" stroke-width="2.5"/>' + text(x0 + 27, 60, lab, 12, FG, 'start'); x0 += w
+b += f'<line x1="{x0}" y1="56" x2="{x0 + 20}" y2="56" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="5 5"/>' + text(x0 + 27, 60, 'Hohmann', 12, FG, 'start')
+yb = H - 74
+for k, (lab, d) in enumerate([('Δv₁', 'prograde at r₁: climb beyond the target, out to ' + RBL), ('Δv₂', 'prograde at ' + RBL + ': where the spacecraft is slow, a small push raises the periapsis to r₂'), ('Δv₃', 'retrograde at r₂: brake to circularise')]):
+    b += text(34, yb + 18*k, lab, 12, RED, 'start', '600') + text(70, yb + 18*k, d, 11.5, FG, 'start')
+b += text(W/2, H - 14, 'Drawn with r₂/r₁ ≈ 2.9, below the ratio where bi-elliptic pays off; the trip also lasts much longer than Hohmann.', 11, MUTED)
+svg('bielliptic.svg', W, H, b, 'Bi-elliptic transfer: from the inner circular orbit a first half-ellipse climbs beyond the target to an intermediate radius r_b, a small burn there raises the periapsis, and a second half-ellipse falls back to the target orbit, where a braking burn circularises; a dashed Hohmann ellipse is shown for comparison')
+
 # ---------- 3. Hohmann vs bi-elliptic: total delta-v vs radius ratio ----------
 def hoh(R):
     return math.sqrt(2*R/(1+R)) - 1 + math.sqrt(1/R) * (1 - math.sqrt(2/(1+R)))

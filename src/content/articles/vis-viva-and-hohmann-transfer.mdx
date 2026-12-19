@@ -14,6 +14,7 @@ import { Image } from 'astro:assets';
 import visViva from '../../assets/hohmann/vis-viva.svg';
 import hohmann from '../../assets/hohmann/hohmann.svg';
 import bielliptic from '../../assets/hohmann/hohmann-vs-bielliptic.svg';
+import bieGeometry from '../../assets/hohmann/bielliptic.svg';
 import planeSplit from '../../assets/hohmann/plane-change-split.svg';
 
 In the [previous article](../orbital-manoeuvres/) we saw that $\Delta v$ is the currency of spaceflight and that a prograde burn raises the opposite side of the orbit. Now we put a price on it. To know how much a trip between two orbits costs, we only need one more tool: an equation that tells us how fast a spacecraft moves at any point of its orbit.
@@ -105,6 +106,10 @@ The same recipe works around the Sun. A Hohmann transfer from the Earth's orbit 
 ## Is Hohmann always the cheapest?
 
 Among transfers with two tangential burns, yes. But with three burns there is a surprising alternative, the **bi-elliptic transfer**: first climb far *beyond* the target, to an intermediate radius $r_b$; there, where the spacecraft is very slow, a small burn raises the periapsis to $r_2$; finally fall back to $r_2$ and brake to circularise.
+
+<figure>
+  <Image src={bieGeometry} alt="Bi-elliptic transfer: from the inner circular orbit a first half-ellipse climbs beyond the target orbit out to an intermediate radius r_b; there a small prograde burn raises the periapsis, and a second half-ellipse falls back to the target orbit, where a retrograde burn circularises. A dashed Hohmann half-ellipse is shown for comparison." />
+</figure>
 
 <figure>
   <Image src={bielliptic} alt="Line chart of total delta-v divided by initial circular speed versus radius ratio from 1 to 40: Hohmann peaks near ratio 15.6 and then decreases; bi-elliptic transfers become cheaper than Hohmann above a ratio of 11.94 in the limit of an infinitely far intermediate point" />
