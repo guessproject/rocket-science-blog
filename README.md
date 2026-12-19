@@ -48,7 +48,7 @@ Each article is the accessible, intuition-first companion of a notebook in
 | 5 | Astrodynamics | 🟡 | [Vis-viva, Δv and the Hohmann transfer](https://guessproject.github.io/rocket-science-blog/articles/vis-viva-and-hohmann-transfer/) | Astrodynamics/06 Transfer Orbits | published |
 | 6 | Astrodynamics | 🟡 | [To Mars on half an ellipse: interplanetary transfers and patched conics](https://guessproject.github.io/rocket-science-blog/articles/interplanetary-transfers/) | Astrodynamics/07 Interplanetary Transfers | published |
 | 7 | Astrodynamics | 🔴 | [Lambert's problem and porkchop plots: picking the day to leave for Mars](https://guessproject.github.io/rocket-science-blog/articles/lambert-and-porkchop-plots/) | Astrodynamics/08 Interplanetary Mission Design | published |
-| 8 | Astrodynamics | 🔴 | Orbiting the Moon: lumpy gravity and frozen orbits | Astrodynamics/09 | planned |
+| 8 | Astrodynamics | 🟡 | [Orbiting the Moon: lumpy gravity and frozen orbits](https://guessproject.github.io/rocket-science-blog/articles/lunar-orbits/) | Astrodynamics/09 Lunar Orbits | published |
 | 9 | Astrodynamics | 🟡 | Rendezvous and docking: the HCW equations | Astrodynamics/10 | planned |
 | 10 | Astrodynamics | 🔴 | Three-body problem, Lagrange points and the Jacobi constant | Astrodynamics/11 | planned |
 | 11 | History | 🟢 | [From Ptolemy to Newton: how we learned how the sky moves](https://guessproject.github.io/rocket-science-blog/articles/from-ptolemy-to-newton/) | none | published |

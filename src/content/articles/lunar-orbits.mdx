@@ -1,0 +1,101 @@
+---
+title: "Orbiting the Moon: lumpy gravity and frozen orbits"
+description: "The Moon has no equatorial bulge to speak of, but its gravity is full of buried lumps. That makes most low lunar orbits unstable, and a handful of carefully chosen ones remarkably stable."
+pubDate: 2026-12-19
+topic: astrodynamics
+level: intermediate
+inShort: "Around the Earth, one term, the equatorial bulge J₂, explains most of how an orbit drifts. Around the Moon there is no such dominant term: the gravity field is lumpy, with dense 'mascons' buried under the dark lunar seas. A low orbit gets tugged around until its lowest point hits the surface, sometimes within weeks. Mission designers escape this in two ways: a few low 'frozen' inclinations where the tugs cancel out, and high elliptical orbits balanced against the Earth's pull, where one eccentricity freezes the orbit for each inclination."
+notebook: Astrodynamics/09-Lunar_Orbits.ipynb
+tags: [moon, lunar-gravity, mascons, frozen-orbits, third-body, lro]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import zonals from '../../assets/lunar/zonals.svg';
+import moonInclination from '../../assets/lunar/moon-inclination.svg';
+import frozen from '../../assets/lunar/frozen.svg';
+
+In [The Earth is not a sphere](../earth-is-not-a-sphere-j2/) a single number, $J_2$, explained why orbits around the Earth turn slowly and predictably. Send a spacecraft to the Moon and that comfortable picture breaks. The Moon is almost perfectly round, yet its gravity is far less regular than the Earth's, and that changes the whole game of choosing an orbit.
+
+## A weak, lumpy gravity field
+
+The Moon's gravity is described with the same spherical harmonics as the Earth's: the potential is $\mu/r$ plus a series of corrections, each a "lump" of a certain size and shape (the formula is in the [J₂ article](../earth-is-not-a-sphere-j2/)). What differs is which terms matter.
+
+- **It is weak.** Surface gravity is about 16.6% of the Earth's, roughly one sixth.
+- **It has no real bulge.** The Moon turns once every 27.3 days, far too slowly to flatten itself. Its polar flattening is only about 2 km, smaller than the height of its mountains, so the IAU uses a single reference sphere of radius 1 737.4 km.
+- **It is lumpy.** Large impacts filled the basins of the dark lunar seas with dense lava. These **mass concentrations**, or **mascons**, pull noticeably harder than their surroundings. On Earth, oceans and a thick atmosphere would smooth such irregularities; the Moon has neither.
+
+The difference shows clearly in the zonal terms, the ones that depend only on latitude:
+
+<figure>
+  <Image src={zonals} alt="Bar chart of the normalised zonal gravity coefficients of degree 2 to 10, on a log scale: for the Earth the degree-2 term is about 500 times larger than the others, for the Moon only about 16 to 28 times, and degrees 6 and 7 are larger than 3 and 4" />
+  <figcaption>Normalised zonal coefficients. The Moon's values are those listed in the companion notebook; the Earth's come from EGM2008.</figcaption>
+</figure>
+
+On the Earth the degree-2 term is about 500 times larger than the next one, so $J_2$ alone gives a good orbit model. On the Moon it is only 16 times larger than the degree-7 term, and degrees 6 and 7 are larger than 3 and 4. A lunar orbit cannot be designed with $J_2$ alone; it needs many terms, including the tesseral ones that describe the mascons. As a rule of thumb, orbits between 30 and 200 km need a field of at least degree and order 50, while 30 × 30 is enough between 200 and 500 km.
+
+Our knowledge of this field grew one mission at a time. Luna 10 and the first Lunar Orbiters gave 13 × 13 models in 1966–67. The Apollo 15 and 16 subsatellites led to the 60 × 60 Lun60d model in 1993, and Lunar Prospector to LP150Q, of degree and order 150, used to navigate the Lunar Reconnaissance Orbiter. Older models had a blind spot: from Earth nobody can track a spacecraft behind the Moon. NASA's twin GRAIL spacecraft solved it in 2012 by measuring the distance between each other, far side included, and the resulting [GRAIL models](https://pgda.gsfc.nasa.gov/products/50) reach degree 1200.
+
+## The Moon's own orbit
+
+The Moon itself does not follow a neat ellipse. The Sun's pull, small effects from Venus and Jupiter, the Earth's $J_2$ and even sunlight all perturb it. On average its orbit has a semi-major axis of 384 400 km and an eccentricity of 0.055, and it is tilted 5.15° to the ecliptic. Its node turns around the ecliptic once every 18.6 years, so its tilt to the Earth's equator swings between 23.4° − 5.1° and 23.4° + 5.1°:
+
+<figure>
+  <Image src={moonInclination} alt="Line chart of the inclination of the Moon's orbit to Earth's equator from 2000 to 2040: it oscillates between about 18.3 and 28.6 degrees with an 18.6-year period, with a maximum in 2025 and a minimum in 2034" />
+</figure>
+
+This matters for anyone launching to the Moon: the inclination of the transfer orbit, and so what a given launch site can reach easily, changes over the cycle.
+
+## What pulls on a lunar orbiter
+
+A spacecraft around the Moon feels the Moon's irregular gravity, the Earth and the Sun as third bodies, and the pressure of sunlight. Below about 2 000 km of altitude the lunar harmonics dominate all the rest. Higher up the Earth takes over, and far enough out the spacecraft is no longer really orbiting the Moon at all.
+
+## Low orbits: mascons win
+
+A low lunar orbit, below about 100 km, changes quickly and erratically. The notebook follows three months of tracking data from NASA's Lunar Reconnaissance Orbiter (LRO), and the elements behave very differently from those of an Earth satellite:
+
+- **Semi-major axis $a$: almost unchanged.** Gravity is conservative, so the mascons speed the spacecraft up and slow it down, but over an orbit the energy hardly changes. The small long-term decrease comes from the Earth and the Sun.
+- **Eccentricity $e$ and argument of periselene $\omega$: erratic.** Each mascon pulls in its own direction as the spacecraft flies over it, so the ellipse is pushed around irregularly instead of turning smoothly as $J_2$ makes it do around the Earth. As $e$ grows, the lowest point of the orbit, the **periselene**, drops. Left alone, the spacecraft hits the surface.
+- **Inclination $i$ and node $\Omega$: slow drift plus wobbles.** The lunar gravity gives a long-term trend, the Earth and the Sun superimpose periodic oscillations. In the notebook's data LRO, placed in a polar orbit in 2009, had drifted to about 86° of inclination by late 2023, still swinging by about ±0.7°.
+
+The most famous victim is the Apollo 16 subsatellite PFS-2. Released into a low orbit inclined only 11°, it crashed into the Moon after 35 days.
+
+Yet not every low orbit is doomed. A NASA study of these effects found four inclinations where the tugs average out and a low orbit can survive indefinitely: **27°, 50°, 76° and 86°**. LRO itself was moved into a quasi-frozen polar orbit; according to its flight dynamics team this cut its yearly fuel use by more than 90% and added more than ten years to the mission.
+
+## Elliptical frozen orbits
+
+Higher up, the picture simplifies. The mascons fade with distance, and the main perturbation becomes the Earth's pull. Here a different kind of orbit becomes attractive: an **elliptical lunar frozen orbit** (ELFO), where $e$ and $\omega$ stay constant on average.
+
+Assume a massless spacecraft, the Earth as the only perturbation, and the Earth on a circle around the Moon. Averaging the Earth's pull over one orbit gives Lagrange's equations for the slow changes of the elements. Both $\dot e$ and $\dot\omega$ vanish when
+
+$$
+\omega = 90° \text{ or } 270°, \qquad e^2 + \frac{5}{3}\cos^2 i = 1.
+$$
+
+<figure>
+  <Image src={frozen} alt="Curve of the eccentricity of an elliptical lunar frozen orbit versus inclination: e squared plus five thirds cos squared i equals one, with argument of periselene 90 or 270 degrees; frozen solutions exist only between 39.2 and 140.8 degrees, and e tends to 1 for polar orbits" />
+</figure>
+
+So there is exactly one frozen eccentricity for each inclination between 39.2° and 140.8°. At 60°, for example, it is 0.76: a long ellipse with periselene and aposelene fixed over the poles. Below 39.2° (and above 140.8°) the condition cannot be met.
+
+Why fly such an orbit?
+
+- **Little station keeping.** With no long-term drift of $e$ and $\omega$, the orbit needs far less fuel to maintain than a generic low orbit.
+- **Long views.** The high aposelene, fixed over a pole, gives hours of continuous coverage there: ideal for communication and navigation relays for the lunar south pole.
+- **Resonances.** Stable solutions are often found where the orbital period resonates with the Moon's rotation or with the Earth's motion around it.
+
+"Frozen" is a strong word, though. The analytical solution ignores the lunar harmonics and the Sun, and the real orbits are only quasi-stable: steady for months or years, they eventually drift away over decades and need correction or disposal.
+
+## Key takeaways
+
+- The Moon's gravity is weak and has no dominant $J_2$: mascons under the lunar seas make it lumpy, and many harmonics are needed to model it.
+- The Moon's orbit is tilted 5.15° to the ecliptic, and between 18.3° and 28.6° to the Earth's equator over an 18.6-year cycle.
+- Low lunar orbits are unstable: $a$ barely changes, but $e$ and $\omega$ wander until the periselene reaches the surface. Low frozen orbits exist at 27°, 50°, 76° and 86°.
+- Higher up, the Earth's pull dominates, and elliptical frozen orbits satisfy $\omega = 90°$ or $270°$ and $e^2 + \tfrac53\cos^2 i = 1$, for inclinations between 39.2° and 140.8°.
+
+## Sources
+
+- NASA PGDA, [GRAIL lunar gravity field models](https://pgda.gsfc.nasa.gov/products/50)
+- M. Mesarch, [An observational approach to low lunar frozen orbit design](https://ntrs.nasa.gov/api/citations/20230011564/downloads/ASC2023_BigSkyMT_FrozenOrbit_Presentation.pdf), NASA GSFC, 2023
+- D. Folta, [Lunar frozen orbits](https://ntrs.nasa.gov/citations/20080041459), NASA GSFC, 2008
+- Wikipedia, [Lunar orbit](https://en.wikipedia.org/wiki/Lunar_orbit) (PFS-2 and the four low frozen inclinations)
