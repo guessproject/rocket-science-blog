@@ -9,7 +9,18 @@ export const PATHS = [
     steps: [
       { slug: 'why-satellites-dont-fall', title: 'Why doesn\'t a satellite fall?' },
       { slug: 'kepler-and-orbital-elements', title: 'Six numbers for an orbit: the orbital elements' },
-      { slug: 'vis-viva-delta-v-hohmann', title: 'Vis-viva, Δv and the Hohmann transfer' },
+      { slug: 'orbital-manoeuvres', title: 'Changing orbit: the rocket equation and where to burn' },
+      { slug: 'vis-viva-and-hohmann-transfer', title: 'Vis-viva, Δv and the Hohmann transfer' },
+    ],
+  },
+  {
+    id: 'to-mars',
+    title: 'From Earth orbit to Mars',
+    blurb: 'From your first orbit transfer to a real launch window: Hohmann, patched conics, Lambert and porkchop plots.',
+    steps: [
+      { slug: 'vis-viva-and-hohmann-transfer', title: 'Vis-viva, Δv and the Hohmann transfer' },
+      { slug: 'interplanetary-transfers', title: 'To Mars on half an ellipse: interplanetary transfers and patched conics' },
+      { slug: 'lambert-and-porkchop-plots', title: 'Lambert\'s problem and porkchop plots: picking the day to leave for Mars' },
     ],
   },
   {
