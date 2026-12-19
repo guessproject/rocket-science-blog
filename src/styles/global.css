@@ -124,3 +124,13 @@ th, td { border: 1px solid var(--border); padding: .4rem .7rem; }
 /* Interactive studio embeds */
 .article figure.studio { margin: 2rem 0; }
 .studio iframe { width: 100%; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2); display: block; }
+
+/* Topic page: ordered reading list */
+.topic-list { list-style: none; padding: 0; margin: 1.5rem 0 0; counter-reset: topic; }
+.topic-list > li { counter-increment: topic; display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; padding: 1.1rem 0; border-top: 1px solid var(--border); }
+.topic-list > li:last-child { border-bottom: 1px solid var(--border); }
+.topic-list > li::before { content: counter(topic, decimal-leading-zero); font-family: var(--font-ui); font-size: 1.6rem; font-weight: 600; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; }
+.topic-item h3 { margin: 0 0 .3rem; font-size: 1.15rem; }
+[data-theme='light'] .topic-item h3 a { color: var(--text); }
+.topic-item p { margin: 0 0 .4rem; color: var(--muted); font-size: .95rem; }
+.topic-item .meta { margin: 0; font-size: .82rem; }
