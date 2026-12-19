@@ -1,0 +1,127 @@
+---
+title: "Lambert's problem and porkchop plots: picking the day to leave for Mars"
+description: "Real planets move on tilted, slightly eccentric orbits, so Hohmann's half ellipse is only a first guess. Lambert's problem finds the orbit between any two positions in a given time, and a porkchop plot maps every launch and arrival date at once."
+pubDate: 2026-12-19
+topic: astrodynamics
+level: advanced
+inShort: "Lambert's problem asks: which orbit takes a spacecraft from here to there in exactly this much time? Solve it for every pair of launch and arrival dates and colour the result by cost, and you get a porkchop plot. For the 2026 window to Mars it shows two islands of cheap trajectories, a longer Type II one, best on 31 October 2026, and a shorter Type I one, separated by a ridge where the transfer would have to climb steeply out of the ecliptic. Windows like this come back every 26 months."
+notebook: Astrodynamics/08-Interplanetary_Mission_Design.ipynb
+tags: [lambert, porkchop-plot, launch-window, interplanetary, mars, b-plane]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import lambertTransfer from '../../assets/lambert/lambert-transfer.svg';
+import porkchop from '../../assets/lambert/porkchop.svg';
+
+In the [previous article](../interplanetary-transfers/) Earth and Mars moved on circles in the same plane, and half an ellipse took us from one to the other in 259 days. That picture is the right first guess, but a real mission needs the real geometry: orbits that are tilted and slightly stretched, and a launch date that is not necessarily the ideal one. The tool for that is **Lambert's problem**.
+
+## Real orbits are tilted
+
+Each planet's orbit is tilted with respect to the **ecliptic**, the plane of Earth's orbit, and none is exactly circular:
+
+| Planet | Inclination to the ecliptic | Eccentricity |
+|---|---|---|
+| Mercury | 7.0° | 0.205 |
+| Venus | 3.39° | 0.006 |
+| Earth | 0° | 0.016 |
+| Mars | 1.85° | 0.093 |
+| Jupiter | 1.3° | 0.048 |
+| Saturn | 2.49° | 0.054 |
+| Uranus | 0.77° | 0.047 |
+| Neptune | 1.77° | 0.008 |
+
+The transfer orbit must contain three points: the Sun, the Earth at launch and the target at arrival. The angle the spacecraft sweeps around the Sun between the two is the **transfer angle** $\psi$. If Mars sits even slightly above or below the ecliptic at arrival and $\psi$ is close to 180°, the three points are almost on one line and the plane through them tilts steeply out of the ecliptic, towards 90° as $\psi \to 180°$. A steep plane wastes most of the 29.8 km/s the spacecraft inherits from the Earth, so the cost shoots up.
+
+There is one way out. If the launch happens where the target's orbit crosses the ecliptic, at one of its **nodes**, and the arrival at the opposite node, all three points lie in the ecliptic. The transfer stays flat and cheap even at $\psi = 180°$: a **nodal transfer**.
+
+Transfers with $\psi < 180°$ are called **Type I**, those with $\psi > 180°$ **Type II**.
+
+## Lambert's problem
+
+Here is the question in its general form. Given two positions $\mathbf r_1$ and $\mathbf r_2$ around the same central body and the time of flight $\Delta t$ between them, which orbit connects them? Its answer is the spacecraft's velocity $\mathbf v_1$ just after leaving $\mathbf r_1$ and $\mathbf v_2$ when it arrives at $\mathbf r_2$.
+
+<figure>
+  <Image src={lambertTransfer} alt="Lambert transfer from Earth on 11 November 2026 to Mars on 28 June 2027 seen from above the ecliptic: the transfer arc sweeps 159 degrees around the Sun in 229 days; arrows show the planets' velocities and the spacecraft velocity at each end" />
+</figure>
+
+For an interplanetary mission $\mathbf r_1$ is the Earth's position on the launch date and $\mathbf r_2$ the target's position on the arrival date. The excess velocities follow by subtracting the planets' own velocities:
+
+$$
+\mathbf v_{\infty,1} = \mathbf v_1 - \mathbf v_{\text{Earth}}, \qquad
+\mathbf v_{\infty,2} = \mathbf v_2 - \mathbf v_{\text{Mars}}.
+$$
+
+$v_{\infty,1}$ fixes the launch energy $C_3 = v_{\infty,1}^2$, and $v_{\infty,2}$ the speed at which we meet Mars. The figure shows the notebook's example: leaving on 11 November 2026 and arriving on 28 June 2027 means 229 days of flight and a transfer angle of 159°, with $v_{\infty,1} = 3.55$ km/s and $v_{\infty,2} = 4.33$ km/s.
+
+Lambert's problem has no closed-form solution. Lambert's own theorem gives the key: the time of flight depends only on the size of the orbit, on $r_1 + r_2$ and on the chord between the two points. So there is a single unknown, found by iteration. The notebook uses Gooding's 1988 algorithm, which is fast and robust and also handles transfers that loop several times around the Sun.
+
+## The porkchop plot
+
+One Lambert solution tells us the cost of one pair of dates. Repeat it for every launch date and every arrival date and colour the grid by cost: that is a **porkchop plot**, named for the shape of its contours. The plot here comes from the notebook's own code, for launches between August 2026 and January 2027, with the sum $v_{\infty,1} + v_{\infty,2}$ as the cost.
+
+<figure>
+  <Image src={porkchop} alt="Porkchop plot of Earth to Mars transfers for launches from August 2026 to January 2027: two low-cost islands, Type II above and Type I below, separated by a costly diagonal ridge where the transfer angle is 180 degrees; the cheapest is Type II, 5.61 km/s, launching 31 October 2026" />
+  <figcaption>Unshaded areas cost more than 12 km/s. Dashed lines join pairs of dates with the same time of flight.</figcaption>
+</figure>
+
+How to read it:
+
+- **Two islands.** The upper one holds the Type II transfers, the lower one the Type I. The cheapest point of the window is in the upper island: launch on **31 October 2026**, arrive on 7 September 2027, 311 days, $5.61$ km/s in total, with $C_3 = 9.2$ km²/s².
+- **The ridge.** Between the islands runs a diagonal band of very expensive transfers: those with $\psi \approx 180°$, whose plane would have to tilt sharply.
+- **The bridge.** In 2026 the two islands almost touch. In mid-November 2026 the Earth crosses the line of Mars' ascending node, and Mars reaches its descending node in August 2027: a near-nodal transfer. That is why the best Type I point, 6.19 km/s with launch on 13 November and 270 days of flight, sits right at the pinch.
+- **Time against cost.** Moving down from an island's centre shortens the trip and raises the price. The notebook's 229-day example costs 7.88 km/s, more than 2 km/s above the best.
+
+Type I trajectories are usually shorter and less sensitive to errors, Type II ones usually cheaper. Which to choose depends on the launcher, the spacecraft and what waits at the other end.
+
+## Windows come back
+
+Move the dates forward and the islands reappear one **synodic period** later, the time the two planets need to return to the same relative position (see the [previous article](../interplanetary-transfers/)). Seen from the Earth:
+
+| Planet | Synodic period (years) |
+|---|---|
+| Mercury | 0.32 |
+| Venus | 1.60 |
+| Mars | 2.14 |
+| Jupiter | 1.09 |
+| Saturn | 1.03 |
+| Uranus | 1.01 |
+| Neptune | 1.01 |
+
+Mars is the awkward one: a window every 26 months. The notebook lists the date ranges that bracket the next five Earth–Mars windows, ready to feed into the porkchop code:
+
+| Window | Launch between | Arrival between |
+|---|---|---|
+| 2026 | 4 Aug 2026 – 11 Jan 2027 | 1 Mar 2027 – 5 Apr 2028 |
+| 2028 | 5 Sep 2028 – 12 Feb 2029 | 1 May 2029 – 29 Mar 2030 |
+| 2031 | 25 Oct 2030 – 3 Apr 2031 | 20 May 2031 – 1 Apr 2032 |
+| 2033 | 27 Dec 2032 – 5 Jun 2033 | 20 Jun 2033 – 31 May 2034 |
+| 2035 | 18 Mar 2035 – 25 Aug 2035 | 1 Oct 2035 – 28 Oct 2036 |
+
+The windows are not all equal. Mars' orbit is eccentric, so the cost changes from one window to the next, in a cycle of about 15 years (seven windows).
+
+## From $\mathbf v_\infty$ to the launch pad
+
+Lambert gives a vector, not only a speed. In the Earth-centred inertial frame its direction is described by two angles: the **declination** $\delta_\infty$, its angle from the equatorial plane, and the **right ascension** $\alpha_\infty$, measured in the equatorial plane from the vernal equinox.
+
+The right ascension is the easy one. It is met by choosing the orientation of the parking orbit, that is, the time of day of the launch.
+
+The declination is harder. As we saw last time, all departure hyperbolas with a given $v_\infty$ have their periapsis on a circle around the Earth. That circle is centred on the direction opposite to $\mathbf v_\infty$, with an angular radius $\beta = \arccos(1/e)$ that grows with the energy. The parking orbit has to pass through that circle. With $\beta \approx 37°$ and $\delta_\infty = -45°$, for example, the circle never reaches the equator, and a parking orbit inclined less than about $45° - 37° = 8°$ cannot get there. A launch site's allowed inclinations therefore limit which declinations, and so which days, are usable.
+
+## Aiming at the arrival: the B-plane
+
+At the other end, navigators describe the approach in the **B-plane**: the plane through the target's centre perpendicular to the incoming asymptote. It uses three unit vectors:
+
+- $\mathbf S$, along the incoming $\mathbf v_\infty$;
+- $\mathbf T = \dfrac{\mathbf S \times \mathbf N}{|\mathbf S \times \mathbf N|}$, where $\mathbf N$ is the planet's pole or its orbit normal;
+- $\mathbf R$, which completes the triad.
+
+The **B vector** goes from the planet's centre to the point where the asymptote pierces the B-plane, the **aim point**. Its length is the aiming radius of the [previous article](../interplanetary-transfers/), and its direction says in which plane the spacecraft will swing round the planet. Trajectory corrections during the cruise are planned to move this one point.
+
+## Key takeaways
+
+- Lambert's problem finds the orbit between two positions in a given time; for a mission, it turns a launch date and an arrival date into $v_{\infty,1}$ and $v_{\infty,2}$.
+- Transfers sweeping less than 180° around the Sun are Type I, more than 180° Type II; close to 180° the transfer plane tilts and the cost explodes, except for nodal transfers.
+- A porkchop plot solves Lambert for every pair of dates. For Mars 2026 the best launch is 31 October 2026: 311 days and 5.61 km/s of $v_\infty$ in total.
+- Windows repeat every synodic period, 26 months for Mars, with a cost that varies over a 15-year cycle.
+- The direction of $v_\infty$ sets the launch time (right ascension) and limits the usable orbits (declination); at arrival the aim is set in the B-plane.
