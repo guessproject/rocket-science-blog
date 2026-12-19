@@ -1,0 +1,112 @@
+---
+title: "Rendezvous and docking: the Clohessy–Wiltshire equations"
+description: "Seen from a space station, a visiting spacecraft moves in strange ways: push forward and it falls behind, push up and it comes back from the other side. Three linear equations explain it all."
+pubDate: 2026-12-19
+topic: astrodynamics
+level: intermediate
+inShort: "To dock with a space station you have to think in the station's own frame: up, forward and sideways. In that frame, close to a target on a circular orbit, the motion obeys three simple equations, the Hill–Clohessy–Wiltshire equations. They explain the paradoxes of orbital rendezvous: a forward push makes you climb and fall behind, a spacecraft slightly lower drifts ahead, and a gentle push upwards brings you back to your starting point one orbit later, after a 2:1 ellipse around it."
+notebook: Astrodynamics/10-Proximity_Operations.ipynb
+tags: [rendezvous, proximity-operations, hcw, clohessy-wiltshire, relative-motion, formation-flying]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import ricFrame from '../../assets/proximity/ric-frame.svg';
+import hcwCases from '../../assets/proximity/hcw-cases.svg';
+
+In [Changing orbit](../orbital-manoeuvres/) we saw that a prograde burn raises the opposite side of the orbit. When two spacecraft fly a few hundred metres apart, as in a rendezvous with a space station, the consequences of that rule become very visible, and very counterintuitive. The tool to make sense of them is a set of three equations named after Hill, Clohessy and Wiltshire: the **HCW equations**.
+
+## The view from the target
+
+What matters in a rendezvous is not where the chaser is around the Earth, but where it is relative to the target. So we describe it in a frame centred on the target and turning with it, the **Hill frame** (also called RIC or LVLH):
+
+<figure>
+  <Image src={ricFrame} alt="The Hill frame centred on the target: x points radially away from the Earth, y along the target velocity and z out of the orbital plane; the frame turns with the target once per orbit" />
+</figure>
+
+- $x$ points **radially** away from the Earth;
+- $y$ points **in-track**, along the target's velocity;
+- $z$ points **cross-track**, out of the orbital plane, completing a right-handed frame.
+
+The target sits at the origin, and the chaser's position is $(x, y, z)$. Three assumptions keep things simple:
+
+- the target's orbit is **circular**;
+- the two spacecraft are **close** compared with the orbit radius, so gravity can be linearised around the target;
+- only the Earth's central gravity acts: no drag, no $J_2$, no Sun or Moon.
+
+## Three equations
+
+Under those assumptions the relative motion obeys
+
+$$
+\begin{aligned}
+\ddot x - 2n\dot y - 3n^2 x &= 0\\
+\ddot y + 2n\dot x &= 0\\
+\ddot z + n^2 z &= 0
+\end{aligned}
+$$
+
+where $n = \sqrt{\mu/a^3}$ is the target's mean motion. The radial and in-track motions are coupled: the $2n$ terms are the Coriolis effect of the turning frame, the $3n^2x$ term the gravity gradient, the difference in gravity between the chaser's altitude and the target's. The cross-track motion is on its own, a simple oscillation with the period of the orbit: two orbits in slightly different planes cross twice per revolution.
+
+Being linear, the equations have an exact solution. With $c = \cos nt$ and $s = \sin nt$:
+
+$$
+\begin{aligned}
+x(t) &= (4 - 3c)\,x_0 + \frac{s}{n}\,\dot x_0 + \frac{2(1-c)}{n}\,\dot y_0\\
+y(t) &= y_0 + 6(s - nt)\,x_0 - \frac{2(1-c)}{n}\,\dot x_0 + \frac{4s - 3nt}{n}\,\dot y_0\\
+z(t) &= c\,z_0 + \frac{s}{n}\,\dot z_0
+\end{aligned}
+$$
+
+The terms in $nt$, not inside a sine or a cosine, grow without limit: they are the **drift**. Everything else repeats once per orbit.
+
+## What the chaser does
+
+The notebook uses a target 306 km up, where $n = 0.001155$ rad/s and one orbit takes 90.6 minutes. Here is what happens for four different starting conditions:
+
+<figure>
+  <Image src={hcwCases} alt="Four relative paths from the HCW equations, two orbits each: starting 50 m below drifts ahead in half loops; a forward push of 0.1 m/s climbs and falls behind in loops; an upward push of 0.02 m/s gives a closed ellipse behind the target; starting 50 m above with the critical in-track rate gives a closed 2 to 1 ellipse centred on the target" />
+</figure>
+
+**(a) Lower means faster.** A chaser 50 m below the target, with the same speed relative to it, drifts **ahead**: 1.9 km per orbit, $6\pi |x_0|$, in a series of half loops. Lower orbits are faster, so a spacecraft below the target catches up, and one above falls behind.
+
+**(b) Pushing forward makes you fall behind.** A forward push of 0.1 m/s raises the opposite side of the orbit. The chaser climbs, slows down, and after one orbit it is 1.6 km *behind* the target, $6\pi\dot y_0/n$. To catch up with something ahead of you, you brake: you drop to a lower, faster orbit, then raise it again when you get there. The astronauts of Gemini 4 learned this the hard way in 1965. They tried to fly towards their rocket's spent upper stage by pointing at it and thrusting, and saw it move away.
+
+**(c) Pushing up brings you back.** A radial push of 0.02 m/s gives a closed path: the chaser loops behind the target on an ellipse 69 m long and is back at the start after exactly one orbit. To first order a radial push leaves the orbital period unchanged, so it creates no drift.
+
+**(d) A stable ellipse around the target.** A chaser 50 m above the target drifts backwards, unless it also has the right in-track rate:
+
+$$
+\dot y_0 = -2n\,x_0.
+$$
+
+Then the drift terms cancel, and here the chaser circles the target on a closed ellipse, 50 m in radius and 100 m in-track. The condition is delicate: get $\dot y_0$ wrong by 2% (−0.118 instead of −0.1155 m/s) and the chaser drifts 40 m per orbit.
+
+Two more cases complete the picture. A chaser that only starts ahead or behind ($y_0$) on the same orbit simply stays there. And one with $\dot y_0 = -\tfrac32 n\,x_0$ keeps a constant altitude difference and slides along a straight line: it is on a circular orbit of its own, a little lower or higher than the target's.
+
+## How big the loops are
+
+For bounded motion the radial oscillation has amplitude
+
+$$
+A_x = \sqrt{\left(3x_0 + \frac{2\dot y_0}{n}\right)^2 + \left(\frac{\dot x_0}{n}\right)^2},
+$$
+
+and the in-track one is exactly twice as large, $A_y = 2A_x$: every closed relative orbit is a **2 × 1 ellipse**, traced counterclockwise when the target's velocity points right and the Earth is down. The cross-track oscillation is independent, with
+
+$$
+A_z = \sqrt{z_0^2 + \left(\frac{\dot z_0}{n}\right)^2}.
+$$
+
+Combining the two gives a three-dimensional closed loop around the target. Inspection missions and formation-flying satellites use exactly these loops, and the safety of a rendezvous is often argued with them: a chaser on a **passive safety ellipse** keeps circling at a known distance even if its thrusters stop working.
+
+## Where HCW stops
+
+The equations are only as good as their assumptions. Over a few orbits and a few kilometres they are excellent, and they are the basis of rendezvous guidance. But a target on an eccentric orbit needs extended versions of the equations (such as the Tschauner–Hempel equations), large separations break the linearisation, and over longer times drag and the Earth's bulge add drifts of their own.
+
+## Key takeaways
+
+- In the target's rotating frame, close to a circular orbit, relative motion obeys the linear HCW equations; the cross-track motion is a separate oscillation with the period of the orbit.
+- Lower means faster: a chaser below the target drifts ahead, $6\pi|x_0|$ per orbit, and a forward push makes it climb and fall behind.
+- Radial pushes create closed paths; the motion is bounded when $\dot y_0 = -2n\,x_0$.
+- Every closed relative orbit is a 2 × 1 ellipse, $A_y = 2A_x$, and these loops are the backbone of formation flying and safe rendezvous.
