@@ -1,0 +1,152 @@
+---
+title: "To Mars on half an ellipse: interplanetary transfers and patched conics"
+description: "How a spacecraft gets from Earth to Mars: a Hohmann transfer around the Sun, a launch window set by the planets' positions, and three conic sections patched together."
+pubDate: 2026-12-19
+topic: astrodynamics
+level: intermediate
+inShort: "The cheapest way from Earth to Mars is half an ellipse around the Sun: it costs 2.9 km/s on top of Earth's own orbital speed and takes about 259 days. Mars must be 44° ahead of Earth at launch, a geometry that comes back only every 26 months. To work out the burns, mission designers split the trip in three, letting only one body pull at a time: a hyperbola to leave the Earth, an ellipse around the Sun, and a hyperbola to arrive at Mars. Leaving a 250 km parking orbit takes a 3.6 km/s burn."
+notebook: Astrodynamics/07-Interplanetary_Transfers.ipynb
+tags: [interplanetary, hohmann-transfer, patched-conics, sphere-of-influence, hyperbolic-excess-velocity, mars]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import hohmannMars from '../../assets/interplanetary/hohmann-mars.svg';
+import patchedConics from '../../assets/interplanetary/patched-conics.svg';
+import departure from '../../assets/interplanetary/departure.svg';
+import arrival from '../../assets/interplanetary/arrival.svg';
+
+In the [previous article](../vis-viva-and-hohmann-transfer/) the Hohmann transfer took a satellite from low orbit to geostationary in about five hours. The same idea takes a spacecraft to another planet, with the Sun in place of the Earth. Three things change: the trip lasts months, the target is a moving planet that must be there when we arrive, and we have to climb out of the Earth's gravity before the Sun takes over.
+
+## A Hohmann transfer around the Sun
+
+To a good first approximation the planets move on circular orbits in the same plane. Earth circles the Sun at $R_1 = 149.6$ million km, Mars at $R_2 = 227.9$ million km. The cheapest two-burn path between them is half an ellipse touching both orbits: departure **D** at its periapsis, arrival **A** at its apoapsis.
+
+The formulas are the ones we already know, with the Sun's gravitational parameter $\mu_\odot = 1.327 \times 10^{11}$ km³/s²:
+
+$$
+\Delta V_1 = \sqrt{\frac{\mu_\odot}{R_1}}\left[\sqrt{\frac{2R_2}{R_1+R_2}} - 1\right],
+\qquad
+\Delta V_2 = \sqrt{\frac{\mu_\odot}{R_2}}\left[1 - \sqrt{\frac{2R_1}{R_1+R_2}}\right]
+$$
+
+$$
+T_{\text{transfer}} = \pi\sqrt{\frac{1}{\mu_\odot}\left(\frac{R_1+R_2}{2}\right)^3}
+$$
+
+For Earth to Mars this gives $\Delta V_1 = 2.94$ km/s, $\Delta V_2 = 2.65$ km/s and a flight of **259 days**, about eight and a half months. These are changes of speed *relative to the Sun*. Earth already moves at 29.8 km/s, so the spacecraft needs 32.7 km/s at departure. It arrives at 21.5 km/s, slower than Mars' 24.1 km/s, and has to catch up.
+
+Going inwards, to Venus or Mercury, works the same way with both burns reversed: the spacecraft brakes to fall towards the Sun.
+
+## Waiting for the right moment
+
+Reaching Mars' orbit is not enough: Mars has to be at the meeting point when we get there. During the 259 days of flight Mars covers $n_2 T_{\text{transfer}} = 136°$ of its orbit, where $n_2 = 2\pi/T_2$ is its mean motion. The arrival point is exactly opposite the departure point, so at launch Mars must already be ahead of Earth by the **phase angle**
+
+$$
+\phi_0 = \pi - n_2\,T_{\text{transfer}} \approx 44°.
+$$
+
+<figure>
+  <Image src={hohmannMars} alt="Hohmann transfer from Earth to Mars around the Sun: Earth and Mars circular orbits, half an ellipse from Earth at launch to Mars at arrival on the opposite side of the Sun; at launch Mars is 44 degrees ahead of Earth, and it moves 136 degrees during the 259-day trip" />
+</figure>
+
+Earth moves faster than Mars, so the phase angle keeps changing. The same geometry comes back after one **synodic period**
+
+$$
+T_{\text{syn}} = \frac{2\pi}{|n_2 - n_1|} \approx 780 \text{ days},
+$$
+
+a little over two years. That is why missions to Mars leave in waves, every 26 months: the **launch windows**. Miss one and you wait for the next.
+
+## Patched conics: one body at a time
+
+A real spacecraft feels the Earth, the Sun, Mars and everything else all the time. Integrating all of that is possible, but it hides what is going on and is slow for early design. The classic shortcut is the method of **patched conics**: in each region of space only the strongest gravity counts, the trajectory there is a conic section, and the pieces are joined end to end.
+
+<figure>
+  <Image src={patchedConics} alt="Patched conics: a departure hyperbola inside the Earth sphere of influence, an ellipse around the Sun between the two spheres, and an arrival hyperbola inside the Mars sphere of influence, each computed with only one attracting body" />
+</figure>
+
+The boundary between regions is the **sphere of influence**, the volume around a planet where its gravity matters more than the Sun's. For a planet of mass $m_p$ on an orbit of radius $r_p$,
+
+$$
+r_{SOI} = r_p\left(\frac{m_p}{m_\odot}\right)^{2/5}.
+$$
+
+| Planet | Orbit radius (million km) | Sphere of influence (km) |
+|---|---|---|
+| Mercury | 57.9 | 112 000 |
+| Venus | 108.2 | 616 000 |
+| Earth | 149.6 | 925 000 |
+| Mars | 227.9 | 577 000 |
+| Jupiter | 779.3 | 48.2 million |
+| Saturn | 1 427 | 54.8 million |
+| Uranus | 2 871 | 51.8 million |
+| Neptune | 4 497 | 86.6 million |
+
+Earth's sphere of influence reaches 925 000 km, more than twice the distance to the Moon, yet it is only 0.6% of the Earth–Sun distance. Seen from the Sun the planet and its sphere are a single point, so the heliocentric ellipse can start and end at the planets themselves.
+
+## Leaving the Earth
+
+To escape, the spacecraft has to fly a **hyperbola** relative to the Earth. A parabola would just barely reach the edge of the sphere of influence with zero speed left, and the spacecraft would stay on Earth's orbit. On a hyperbola it reaches the edge with a leftover speed, the **hyperbolic excess velocity** $v_\infty$, and that is exactly the $\Delta V_1$ the Hohmann transfer asks for:
+
+$$
+v_\infty = \Delta V_1 = 2.94 \text{ km/s}.
+$$
+
+It only depends on the two planets' orbits. The square of it, $C_3 = v_\infty^2 \approx 8.7$ km²/s², is the "launch energy" quoted by launcher manuals. Starting from a circular parking orbit of radius $r_{park}$ around a planet with gravitational parameter $\mu_1$, the speed needed at periapsis comes from energy conservation:
+
+$$
+v_p = \sqrt{v_\infty^2 + \frac{2\mu_1}{r_{park}}}.
+$$
+
+From a 250 km parking orbit, where the spacecraft already moves at 7.75 km/s, that is 11.36 km/s: one **3.60 km/s** burn, only a little more than the 3.2 km/s needed to escape with nothing to spare. This is the Oberth effect at work: a burn deep in a gravity well buys more energy than the same burn far away.
+
+<figure>
+  <Image src={departure} alt="Departure hyperbola from a 250 km circular parking orbit: the 3.6 km/s burn happens at periapsis, 29 degrees from the direction opposite to Earth's velocity, on the night side; the hyperbola leaves with its asymptote parallel to Earth's heliocentric velocity" />
+</figure>
+
+Where to burn matters as much as how much. The hyperbola must leave the sphere of influence with $v_\infty$ parallel to Earth's own velocity around the Sun. Its shape is set by the eccentricity
+
+$$
+e = 1 + \frac{r_{park}\,v_\infty^2}{\mu_1} = 1.144,
+$$
+
+and the burn must happen at an angle $\beta = \arccos(1/e) = 29.1°$ from the direction opposite to Earth's velocity. With one chance per orbit, this point is on the night side of the Earth for trips outwards on a prograde orbit, and on the day side for trips towards Venus.
+
+The plane of the hyperbola is not fixed. Any plane that contains Earth's velocity works, so the possible injection points form a circle around the Earth. That freedom is what lets a launch site at any latitude, with its own limits on inclination, still reach the right hyperbola.
+
+## Arriving at Mars
+
+At Mars the story runs backwards. The spacecraft enters the sphere of influence with $v_\infty = V_2 - V_A = 2.65$ km/s relative to Mars. It arrives slower than Mars, so Mars catches up with it and it crosses the front of the sphere of influence. Coming back from an outer planet, it would be faster than its target and enter from behind.
+
+<figure>
+  <Image src={arrival} alt="Approach hyperbola at Mars: the spacecraft arrives with v infinity 2.65 km/s along an asymptote offset by the aiming radius of 7 670 km; with periapsis at 300 km it either brakes by 2.09 km/s into a circular orbit or flies on, its velocity turned by 77 degrees" />
+</figure>
+
+What decides the outcome is the **aiming radius** $\Delta$: how far from the planet's centre the incoming asymptote passes. Gravity bends the path inwards, so the closest approach $r_p$ is much smaller than $\Delta$. The approach hyperbola has
+
+$$
+e = 1 + \frac{r_p\,v_\infty^2}{\mu_2},
+\qquad
+\delta = 2\arcsin\frac{1}{e}.
+$$
+
+To pass 300 km above Mars the spacecraft must aim 7 670 km from its centre. Then there are three choices:
+
+- **impact**: aim closer, so that the periapsis falls inside the planet or its atmosphere, as a lander does;
+- **capture**: brake at periapsis. Into a 300 km circular orbit that takes 2.09 km/s; a long ellipse costs much less, and aerobraking in the upper atmosphere can do the rest for free;
+- **flyby**: do nothing. The spacecraft leaves the sphere of influence at the same speed it came in, but its velocity has turned by $\delta = 77°$. Seen from the Sun its speed has changed, and that is the idea behind the **gravity assist**.
+
+## When Hohmann is not enough
+
+The Hohmann transfer is the cheapest two-burn route, but also the slowest, and it is unforgiving: aim it a little short and the ellipse never reaches Mars' orbit. Burning a little more at departure gives an ellipse that crosses the target orbit before its apoapsis. The trip is shorter, the arrival is no longer tangent, and $v_\infty$ is no longer parallel to the planet's velocity.
+
+To find such a trajectory we fix where and when we leave, where and when we arrive, and look for the orbit that joins them. That is **Lambert's problem**, the tool behind every launch window chart, and the subject of the companion notebook on interplanetary mission design.
+
+## Key takeaways
+
+- Earth to Mars on a Hohmann transfer costs 2.94 km/s at departure and 2.65 km/s at arrival, relative to the Sun, and takes about 259 days.
+- Mars must be 44° ahead of Earth at launch; the same geometry returns every synodic period, about 26 months.
+- Patched conics split the trip into conics around one body at a time, joined at the edges of the spheres of influence.
+- Leaving a 250 km parking orbit with $v_\infty = 2.94$ km/s takes a 3.60 km/s burn, at a point fixed by $\beta = \arccos(1/e)$.
+- At arrival the aiming radius sets the periapsis: impact, capture or a flyby that turns the velocity by $\delta = 2\arcsin(1/e)$.
