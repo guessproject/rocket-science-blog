@@ -28,7 +28,7 @@ This is the **circular restricted three-body problem** (CR3BP). For Earth and Mo
 
 ## Measuring in units of the problem itself
 
-The problem becomes cleaner without kilometres and seconds. The notebook takes as units the total mass of the primaries, the distance between them, and a time unit chosen so that one revolution of the primaries takes $2\pi$. For Earth and Moon one length unit is about 390 000 km and one time unit about 4.45 days.
+The problem becomes cleaner without kilometres and seconds. The usual choice of units is the total mass of the primaries, the distance between them, and a time unit chosen so that one revolution of the primaries takes $2\pi$. For Earth and Moon one length unit is about 390 000 km and one time unit about 4.45 days.
 
 What is left is a single number, the **mass parameter**
 
@@ -111,10 +111,10 @@ This is why the Lagrange points matter so much for mission design. They are the 
 
 ## Orbits that close
 
-Inside the allowed regions trajectories can be wild, but some close on themselves in the turning frame. The notebook gives one: start at $x_0 = -0.7692$, on the far side of the Earth, with only a velocity $\dot y_0 = -0.2532$.
+Inside the allowed regions trajectories can be wild, but some close on themselves in the turning frame. Here is one: start at $x_0 = -0.7692$, on the far side of the Earth, with only a velocity $\dot y_0 = -0.2532$.
 
 <figure>
-  <Image src={periodicOrbit} alt="A periodic orbit of the Earth-Moon circular restricted three-body problem in the rotating frame, from the notebook's example: it loops around the Earth and around the far side of the Moon and closes after 10.24 time units, about 46 days" />
+  <Image src={periodicOrbit} alt="A periodic orbit of the Earth-Moon circular restricted three-body problem in the rotating frame: it loops around the Earth and around the far side of the Moon and closes after 10.24 time units, about 46 days" />
 </figure>
 
 The spacecraft swings round the Earth, threads the neck near L1, loops around the Moon, and is back at its start after 10.24 time units, about 46 days, ready to do it again. Its Jacobi constant, 3.151, is below L1's and L2's values, so the necks it passes through are open.

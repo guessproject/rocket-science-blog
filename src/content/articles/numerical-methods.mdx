@@ -19,7 +19,7 @@ Kepler's equation, Lambert's problem, the three-body problem: in this blog we ke
 
 ## Finding roots
 
-The first problem is: given $f(x)$, find $x^*$ such that $f(x^*) = 0$. The notebook uses $f(x) = x^3 - 2x - 5$, whose root is $x^* = 2.0945514815$.
+The first problem is: given $f(x)$, find $x^*$ such that $f(x^*) = 0$. As an example take $f(x) = x^3 - 2x - 5$, whose root is $x^* = 2.0945514815$.
 
 **Bisection** is the simplest method. If $f(a)$ and $f(b)$ have opposite signs and $f$ is continuous, a root must lie between them. Evaluate $f$ at the midpoint, keep the half where the sign still changes, and repeat. The interval halves at every step, so after $n$ steps
 
@@ -103,7 +103,7 @@ $$
 y_{n+1} = y_n + \frac{\Delta t}{6}\left(k_1 + 2k_2 + 2k_3 + k_4\right).
 $$
 
-The notebook's first test is a body falling without drag. RK4 is exact there, because the true height is a parabola in time, while Euler with a 0.5 s step ends 24.5 m too high after 10 s. An orbit is a much harsher test:
+A simple first test is a body falling without drag. RK4 is exact there, because the true height is a parabola in time, while Euler with a 0.5 s step ends 24.5 m too high after 10 s. An orbit is a much harsher test:
 
 <figure>
   <Image src={eulerRk4} alt="Left: three circular orbits integrated with a 60-second step, Euler spirals outwards while RK4 stays on the circle. Right: log-log plot of the position error after one orbit versus step size, Euler error proportional to the step, RK4 to the fourth power of the step" />

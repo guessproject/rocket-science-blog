@@ -22,6 +22,7 @@ A blog about astrodynamics, dynamical systems, estimation and orbit determinatio
    ```
 
 3. Write in Markdown. Maths uses LaTeX: `$v = \sqrt{\mu/r}$` inline, `$$ ... $$` for display equations.
+   Do not mention the companion notebook in the text (no "the notebook uses…"): the article stands on its own, and the `notebook` field already adds the link at the bottom of the page.
 4. Set `draft: false` and push to `main`. The site rebuilds and publishes automatically.
 
 Glossary entries live in `src/data/glossary.ts`, learning paths in `src/data/paths.ts`, topics in `src/data/topics.ts`.

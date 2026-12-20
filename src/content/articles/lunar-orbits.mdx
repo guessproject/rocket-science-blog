@@ -29,7 +29,7 @@ The difference shows clearly in the zonal terms, the ones that depend only on la
 
 <figure>
   <Image src={zonals} alt="Bar chart of the normalised zonal gravity coefficients of degree 2 to 10, on a log scale: for the Earth the degree-2 term is about 500 times larger than the others, for the Moon only about 16 to 28 times, and degrees 6 and 7 are larger than 3 and 4" />
-  <figcaption>Normalised zonal coefficients. The Moon's values are those listed in the companion notebook; the Earth's come from EGM2008.</figcaption>
+  <figcaption>Normalised zonal coefficients. The Earth's values come from EGM2008.</figcaption>
 </figure>
 
 On the Earth the degree-2 term is about 500 times larger than the next one, so $J_2$ alone gives a good orbit model. On the Moon it is only 16 times larger than the degree-7 term, and degrees 6 and 7 are larger than 3 and 4. A lunar orbit cannot be designed with $J_2$ alone; it needs many terms, including the tesseral ones that describe the mascons. As a rule of thumb, orbits between 30 and 200 km need a field of at least degree and order 50, while 30 × 30 is enough between 200 and 500 km.
@@ -52,11 +52,11 @@ A spacecraft around the Moon feels the Moon's irregular gravity, the Earth and t
 
 ## Low orbits: mascons win
 
-A low lunar orbit, below about 100 km, changes quickly and erratically. The notebook follows three months of tracking data from NASA's Lunar Reconnaissance Orbiter (LRO), and the elements behave very differently from those of an Earth satellite:
+A low lunar orbit, below about 100 km, changes quickly and erratically. Three months of tracking data from NASA's Lunar Reconnaissance Orbiter (LRO) show how differently its elements behave from those of an Earth satellite:
 
 - **Semi-major axis $a$: almost unchanged.** Gravity is conservative, so the mascons speed the spacecraft up and slow it down, but over an orbit the energy hardly changes. The small long-term decrease comes from the Earth and the Sun.
 - **Eccentricity $e$ and argument of periselene $\omega$: erratic.** Each mascon pulls in its own direction as the spacecraft flies over it, so the ellipse is pushed around irregularly instead of turning smoothly as $J_2$ makes it do around the Earth. As $e$ grows, the lowest point of the orbit, the **periselene**, drops. Left alone, the spacecraft hits the surface.
-- **Inclination $i$ and node $\Omega$: slow drift plus wobbles.** The lunar gravity gives a long-term trend, the Earth and the Sun superimpose periodic oscillations. In the notebook's data LRO, placed in a polar orbit in 2009, had drifted to about 86° of inclination by late 2023, still swinging by about ±0.7°.
+- **Inclination $i$ and node $\Omega$: slow drift plus wobbles.** The lunar gravity gives a long-term trend, the Earth and the Sun superimpose periodic oscillations. LRO, placed in a polar orbit in 2009, had drifted to about 86° of inclination by late 2023, still swinging by about ±0.7°.
 
 The most famous victim is the Apollo 16 subsatellite PFS-2. Released into a low orbit inclined only 11°, it crashed into the Moon after 35 days.
 

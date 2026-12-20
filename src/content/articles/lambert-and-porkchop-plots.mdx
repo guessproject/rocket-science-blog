@@ -52,13 +52,13 @@ $$
 \mathbf v_{\infty,2} = \mathbf v_2 - \mathbf v_{\text{Mars}}.
 $$
 
-$v_{\infty,1}$ fixes the launch energy $C_3 = v_{\infty,1}^2$, and $v_{\infty,2}$ the speed at which we meet Mars. The figure shows the notebook's example: leaving on 11 November 2026 and arriving on 28 June 2027 means 229 days of flight and a transfer angle of 159°, with $v_{\infty,1} = 3.55$ km/s and $v_{\infty,2} = 4.33$ km/s.
+$v_{\infty,1}$ fixes the launch energy $C_3 = v_{\infty,1}^2$, and $v_{\infty,2}$ the speed at which we meet Mars. The figure shows an example: leaving on 11 November 2026 and arriving on 28 June 2027 means 229 days of flight and a transfer angle of 159°, with $v_{\infty,1} = 3.55$ km/s and $v_{\infty,2} = 4.33$ km/s.
 
-Lambert's problem has no closed-form solution. Lambert's own theorem gives the key: the time of flight depends only on the size of the orbit, on $r_1 + r_2$ and on the chord between the two points. So there is a single unknown, found by iteration. The notebook uses Gooding's 1988 algorithm, which is fast and robust and also handles transfers that loop several times around the Sun.
+Lambert's problem has no closed-form solution. Lambert's own theorem gives the key: the time of flight depends only on the size of the orbit, on $r_1 + r_2$ and on the chord between the two points. So there is a single unknown, found by iteration. A widely used method is Gooding's 1988 algorithm, which is fast and robust and also handles transfers that loop several times around the Sun.
 
 ## The porkchop plot
 
-One Lambert solution tells us the cost of one pair of dates. Repeat it for every launch date and every arrival date and colour the grid by cost: that is a **porkchop plot**, named for the shape of its contours. The plot here comes from the notebook's own code, for launches between August 2026 and January 2027, with the sum $v_{\infty,1} + v_{\infty,2}$ as the cost.
+One Lambert solution tells us the cost of one pair of dates. Repeat it for every launch date and every arrival date and colour the grid by cost: that is a **porkchop plot**, named for the shape of its contours. The plot here covers launches between August 2026 and January 2027, with the sum $v_{\infty,1} + v_{\infty,2}$ as the cost.
 
 <figure>
   <Image src={porkchop} alt="Porkchop plot of Earth to Mars transfers for launches from August 2026 to January 2027: two low-cost islands, Type II above and Type I below, separated by a costly diagonal ridge where the transfer angle is 180 degrees; the cheapest is Type II, 5.61 km/s, launching 31 October 2026" />
@@ -70,7 +70,7 @@ How to read it:
 - **Two islands.** The upper one holds the Type II transfers, the lower one the Type I. The cheapest point of the window is in the upper island: launch on **31 October 2026**, arrive on 7 September 2027, 311 days, $5.61$ km/s in total, with $C_3 = 9.2$ km²/s².
 - **The ridge.** Between the islands runs a diagonal band of very expensive transfers: those with $\psi \approx 180°$, whose plane would have to tilt sharply.
 - **The bridge.** In 2026 the two islands almost touch. In mid-November 2026 the Earth crosses the line of Mars' ascending node, and Mars reaches its descending node in August 2027: a near-nodal transfer. That is why the best Type I point, 6.19 km/s with launch on 13 November and 270 days of flight, sits right at the pinch.
-- **Time against cost.** Moving down from an island's centre shortens the trip and raises the price. The notebook's 229-day example costs 7.88 km/s, more than 2 km/s above the best.
+- **Time against cost.** Moving down from an island's centre shortens the trip and raises the price. The 229-day example above costs 7.88 km/s, more than 2 km/s above the best.
 
 Type I trajectories are usually shorter and less sensitive to errors, Type II ones usually cheaper. Which to choose depends on the launcher, the spacecraft and what waits at the other end.
 
@@ -88,7 +88,7 @@ Move the dates forward and the islands reappear one **synodic period** later, th
 | Uranus | 1.01 |
 | Neptune | 1.01 |
 
-Mars is the awkward one: a window every 26 months. The notebook lists the date ranges that bracket the next five Earth–Mars windows, ready to feed into the porkchop code:
+Mars is the awkward one: a window every 26 months. These date ranges bracket the next five Earth–Mars windows:
 
 | Window | Launch between | Arrival between |
 |---|---|---|
