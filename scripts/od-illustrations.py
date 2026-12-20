@@ -610,6 +610,59 @@ svg('piecewise-least-squares.svg', W_, H_, b, 'Noisy measurements of a drag corr
 
 
 # =====================================================================================
+# 07 GPS: what a pseudorange is (schematic)
+# =====================================================================================
+def sat_icon(x, y, col=FG):
+    return f'<rect x="{x - 7:.1f}" y="{y - 5:.1f}" width="14" height="10" rx="2" fill="{col}"/>' + line((x - 13, y), (x + 13, y), col, 2)
+def clock(x, y, col, hands=(0.0, 0.75), r=11):
+    s = f'<circle cx="{x}" cy="{y}" r="{r}" fill="#1a2446" stroke="{col}" stroke-width="1.6"/>'
+    for f, L in zip(hands, (0.75, 0.5)):
+        a = 2*math.pi*f - math.pi/2
+        s += line((x, y), (x + L*r*math.cos(a), y + L*r*math.sin(a)), col, 1.6, ' stroke-linecap="round"')
+    return s
+
+
+W_, H_ = 720, 440
+b = text(W_/2, 28, 'What is a pseudorange? A travel time, read on two clocks that disagree', 15, FG, weight='600')
+# Left panel: one satellite, one receiver, the signal and the two clocks; below, the pseudorange split in two.
+b += text(180, 62, 'One satellite: what the receiver measures', 12.5, FG, weight='600')
+sp, rp = (70, 115), (280, 265)
+b += line((190, 280), (340, 280), MUTED, 1) + text(340, 296, 'ground', 10.5, MUTED, 'end')
+d = math.hypot(rp[0] - sp[0], rp[1] - sp[1]); ux, uy = (rp[0] - sp[0])/d, (rp[1] - sp[1])/d; nx, ny = -uy, ux
+wave = [(sp[0] + ux*s + nx*5*math.sin(s/6), sp[1] + uy*s + ny*5*math.sin(s/6)) for s in np.linspace(18, d - 9, 160)]
+b += poly(wave, ACC, 1.6)
+b += text(196, 180, 'signal at', 11, ACC, 'start') + text(196, 194, 'speed c', 11, ACC, 'start', italic=True)
+b += sat_icon(*sp) + dot(*rp, FG, 5)
+b += clock(118, 92, S1) + text(136, 89, 'atomic clock', 11, S1, 'start') + text(136, 103, 'sends at t₁', 11, FG, 'start')
+b += clock(222, 262, S2, (0.12, 0.8)) + text(204, 259, 'quartz clock', 11, S2, 'end') + text(204, 273, 'receives at t₂', 11, FG, 'end')
+b += text(rp[0] + 10, rp[1] - 8, 'receiver', 11, MUTED, 'start')
+# The bar: true range (blue) plus clock error (orange) = pseudorange
+x0, x1, x2, yb = 40, 250, 320, 345
+b += line((x0, yb), (x1, yb), S1, 9) + line((x1, yb), (x2, yb), S2, 9)
+b += text((x0 + x1)/2, yb - 13, 'true range  ‖s − u‖', 11.5, S1) + text((x1 + x2)/2, yb - 13, 'c·t<tspan baseline-shift="sub" font-size="8">u</tspan>', 11.5, S2, italic=True)
+b += f'<path d="M {x0},{yb + 12} v 6 H {x2} v -6" fill="none" stroke="{ACC}" stroke-width="1.4"/>'
+b += text((x0 + x2)/2, yb + 34, 'pseudorange  ρ̃ = c (t₂ − t₁)', 12.5, ACC, weight='600')
+b += text((x0 + x2)/2, yb + 54, 'receiver clock off by t<tspan baseline-shift="sub" font-size="8">u</tspan>: 1 ms ≈ 300 km', 11, MUTED)
+# Right panel: several satellites, the same clock error on every pseudorange.
+b += text(540, 62, 'Every satellite: the same extra c·t<tspan baseline-shift="sub" font-size="8">u</tspan>', 12.5, FG, weight='600')
+rx, ry = 545, 290; off = 52
+b += f'<path d="M 380,{ry + 18} Q {rx},{ry - 22} 710,{ry + 18}" fill="none" stroke="{MUTED}" stroke-width="1"/>'
+b += text(706, ry + 34, 'Earth', 10.5, MUTED, 'end')
+for k, (sx, sy) in enumerate([(415, 112), (520, 98), (668, 125)]):
+    dd = math.hypot(rx - sx, ry - sy); ux, uy = (rx - sx)/dd, (ry - sy)/dd
+    b += line((sx, sy), (rx, ry), S1, 2)
+    ex, ey = rx + off*ux, ry + off*uy
+    b += line((rx, ry), (ex, ey), S2, 4.5, ' stroke-linecap="round"')
+    a0 = math.atan2(uy, ux); R = dd + off
+    arc = [(sx + R*math.cos(a), sy + R*math.sin(a)) for a in np.linspace(a0 - 0.13, a0 + 0.13, 30)]
+    b += poly(arc, S2, 1.2, ' stroke-dasharray="4 3"')
+    b += sat_icon(sx, sy) + text(sx, sy - 13, f'satellite {k + 1}', 10.5, MUTED)
+b += dot(rx, ry, FG, 5) + text(rx + 10, ry - 4, 'receiver  u', 11, FG, 'start')
+b += legend(395, 372, [('true ranges ‖sᵢ − u‖', S1, 'line'), ('the same c·t<tspan baseline-shift="sub" font-size="8">u</tspan> added to each', S2, 'line'), ('where each pseudorange puts the receiver', S2, 'dash')], 11)
+b += text(540, 432, 'Unknowns: x, y, z and t<tspan baseline-shift="sub" font-size="8">u</tspan>, so at least four satellites', 11.5, ACC)
+svg('gps-pseudorange.svg', W_, H_, b, 'Left: a GPS satellite with an atomic clock sends a signal at time t1; the receiver, with a cheaper quartz clock, receives it at t2. Multiplying the travel time by the speed of light gives the pseudorange, which is the true distance plus c times the receiver clock offset. Right: three satellites and one receiver; every pseudorange is longer than the true range by the same amount, so the pseudorange circles all miss the receiver by the same distance. The clock offset is a fourth unknown alongside the three coordinates, so at least four satellites are needed')
+
+# =====================================================================================
 # 07 GPS: dilution of precision, in a vertical plane (unknowns: east, up, receiver clock)
 # =====================================================================================
 def dop(elev_deg):

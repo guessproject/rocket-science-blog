@@ -11,6 +11,7 @@ draft: false
 ---
 
 import { Image } from 'astro:assets';
+import pseudorange from '../../assets/od/gps-pseudorange.svg';
 import dop from '../../assets/od/gps-dop.svg';
 
 [Telescopes and radars](../optical-and-radar-tracking/) track a satellite from the ground. A GPS receiver on board lets the satellite track itself: it listens to the GPS constellation and works out where it is, much like a phone does. For satellites in low orbit this has become the most common source of data for [orbit determination](../what-is-orbit-determination/).
@@ -53,6 +54,11 @@ $$
 $$
 
 The clock error is large: an offset of one millisecond is 300 km of range. It cannot be ignored; it becomes a fourth unknown.
+
+<figure>
+  <Image src={pseudorange} alt="Left: a GPS satellite with an atomic clock sends a signal at time t1; the receiver, with a cheaper quartz clock, receives it at t2. Multiplying the travel time by the speed of light gives the pseudorange, which is the true distance plus c times the receiver clock offset. Right: three satellites and one receiver; every pseudorange is longer than the true range by the same amount, so the pseudorange circles all miss the receiver by the same distance. The clock offset is a fourth unknown alongside the three coordinates, so at least four satellites are needed" />
+  <figcaption>Schematic. Left: the receiver turns a travel time into a distance, but reads the arrival time on its own clock, so the result is the true range plus the receiver clock error times the speed of light. Right: that error is the same for every satellite, so all the pseudoranges are too long by the same amount; estimating it, together with the position, is what makes them meet again at the receiver.</figcaption>
+</figure>
 
 ## Carrier phase
 
