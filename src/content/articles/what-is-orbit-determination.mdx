@@ -1,0 +1,104 @@
+---
+title: "What is orbit determination? From Piazzi's lost planet to the best estimate of an orbit"
+description: "Orbit determination turns a finite set of noisy measurements into the best estimate of where a spacecraft is and where it is going. This is the map of the subject: the state, the force model, the sensor model, the role of the state transition matrix, and the three families of methods, from Gauss's first orbit to the Kalman filter."
+pubDate: 2026-12-20
+topic: orbit-determination
+level: intermediate
+inShort: "Nobody can see a satellite's position and velocity directly. What we have are measurements, such as distances, Doppler shifts and angles, all of them noisy and taken from somewhere else. Orbit determination works backwards from them to the orbit, using two models: a force model that says how the spacecraft moves, and a sensor model that says what each instrument should read for a given orbit. Both are imperfect, so the answer is always an estimate with an uncertainty attached. The methods come in three families: initial orbit determination finds a first rough orbit from scratch, batch least squares refines it using all the data at once, and sequential filters update it measurement by measurement."
+notebook: Orbit_Determination/01-The_Orbit_Determination_Problem.ipynb
+tags: [orbit-determination, state-estimation, force-model, measurement-model, gauss, ceres]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import process from '../../assets/od/od-process.svg';
+import methods from '../../assets/od/od-methods.svg';
+
+On 1 January 1801, from the observatory of Palermo, Giuseppe Piazzi spotted a faint moving point that no star chart showed. He followed it for 41 days and collected 22 positions spanning an arc of only about 9 degrees of sky, before it disappeared in the glare of the Sun. It was Ceres, the first object found in the belt between Mars and Jupiter, and it was lost.
+
+The problem was clear: from those few angles, predict where Ceres would be months later, when it came out from behind the Sun. The best astronomers of the time tried and failed. Carl Friedrich Gauss, 24 years old, developed a method to compute an orbit from three observations, refined it with [least squares](../least-squares/), and published a prediction. On the last night of 1801 Ceres was found again, almost exactly where he had said.
+
+That was the birth of **orbit determination**: the set of techniques that turn measurements into knowledge of how a body moves. Two centuries later the bodies are spacecraft, the measurements are radar ranges, Doppler shifts and GPS signals, and the computations run on a laptop, but the question has not changed.
+
+## The state, and why we cannot see it
+
+What we want to know is the spacecraft's **state**: the smallest set of numbers that, together with the laws of motion, fixes its whole future. For an orbit that is position and velocity at some epoch $t$:
+
+$$
+\mathbf x(t) = \begin{bmatrix} \mathbf r(t) \\ \mathbf v(t) \end{bmatrix}.
+$$
+
+Six numbers, the same information as the [six orbital elements](../kepler-and-orbital-elements/). The trouble is that no instrument measures them. A radar measures a distance; a telescope measures a direction; a GPS receiver measures the travel times of signals from other satellites. Each measurement is a function of the state, blurred by noise. Getting back from the measurements to the state is an [inverse problem](../the-estimation-problem/), and its answer is an **estimate**: the most plausible state, with a measure of how uncertain it is.
+
+## Two models between the data and the orbit
+
+<figure>
+  <Image src={process} alt="Block diagram of orbit determination: measurements enter an estimator, least squares or a Kalman filter, which also uses a force model, the equations of motion plus process noise, and a sensor model, a measurement model plus a bias model; the output is the estimated state with its covariance" />
+</figure>
+
+Measurements alone say nothing about an orbit. Two models connect them.
+
+**The force model** says how the state evolves:
+
+$$
+\dot{\mathbf x} = \mathbf f(\mathbf x, t) + \mathbf w(t).
+$$
+
+The function $\mathbf f$ contains everything we know: Earth's gravity, including its [flattening](../earth-is-not-a-sphere-j2/), the pull of the Sun and the Moon, atmospheric drag, the pressure of sunlight. Integrating it numerically gives the predicted, or modelled, trajectory. But no force model is complete. Gravity fields are truncated after a finite number of terms; the density of the upper atmosphere is known only roughly; a parameter like the drag coefficient is not known at all until we estimate it. The term $\mathbf w(t)$ stands for all of this: **process noise** for the forces we model imperfectly, and stochastic models for parameters whose value wanders in ways we cannot predict. Each gets [its own article](../process-noise-and-stochastic-models/) later in this series.
+
+**The sensor model** says what an instrument should read for a given state:
+
+$$
+\mathbf y = \mathbf h(\mathbf x, t) + \boldsymbol\varepsilon.
+$$
+
+It has two parts. The **measurement model** $\mathbf h$ is the geometry and physics of the observable: a range, for instance, is $\rho = \lVert \mathbf r_\text{sat} - \mathbf r_\text{station} \rVert$. The **bias model** describes the error $\boldsymbol\varepsilon$, which can never be known sample by sample, only statistically: a [white noise](../random-processes/) part, fresh at every measurement, plus slowly varying parts, such as a station clock that drifts or a tropospheric delay that changes with the weather, described by random processes like the Gauss–Markov process or the random walk.
+
+The estimator sits in the middle. For every measurement it compares what was measured with what the models predict, the **residual**, and adjusts the state until the residuals look like nothing more than noise.
+
+## Sensitivity: how a small change travels
+
+To adjust the state, an estimator must know how a small change in it shows up in the measurements, possibly hours later. That takes two sets of derivatives.
+
+The first is about the dynamics. Linearising $\mathbf f$ around the reference trajectory gives the **system matrix** $\mathbf A(t) = \partial \mathbf f/\partial \mathbf x$, and integrating it gives the [state transition matrix](../orbit-state-transition-matrix/):
+
+$$
+\dot{\boldsymbol\Phi}(t, t_0) = \mathbf A(t)\,\boldsymbol\Phi(t, t_0), \qquad \boldsymbol\Phi(t_0, t_0) = \mathbf I, \qquad
+\delta\mathbf x(t) = \boldsymbol\Phi(t, t_0)\,\delta\mathbf x(t_0).
+$$
+
+The STM is the Jacobian of the state at time $t$ with respect to the state at $t_0$: it says how a small error in the initial orbit grows or shrinks along the way. It also carries uncertainty forward. If $\mathbf P_0$ is the covariance of the state at $t_0$, then, as long as the linear approximation holds,
+
+$$
+\mathbf P(t) = \boldsymbol\Phi(t, t_0)\,\mathbf P_0\,\boldsymbol\Phi^\mathsf T(t, t_0).
+$$
+
+The second is about the sensors. The **measurement matrix** $\mathbf H = \partial \mathbf h/\partial \mathbf x$ says how strongly each measurement responds to each component of the state. Large entries mean that the measurement carries a lot of information about that component; small ones mean that it barely sees it. Multiply the two, $\mathbf H\boldsymbol\Phi$, and you know how a change in the initial orbit shows up in a measurement taken at any later time. That product is the engine of every method below.
+
+## From classical to optimal
+
+The methods of Laplace (1780) and Gauss (1801) were what is now called **classical orbit determination**. They assume pure two-body motion, $\ddot{\mathbf r} = -\mu\,\mathbf r/r^3$, and work from three pairs of angles taken from one site at three times. They are still used to get a first orbit when we know nothing at all, but reality is not Keplerian, and the answer is only approximate.
+
+**Optimal orbit determination** goes further in two ways. It uses realistic physics, in the force model and in the sensor models. And its state is *complete*: every unknown that affects the measurements is estimated, not only position and velocity. This matters more than it seems. A ranging signal sent to a spacecraft is received and re-transmitted by an on-board transponder, which takes a microsecond or two to do it; if that delay is ignored, every range is too long by a few hundred metres, and the estimator, having no other way to explain the discrepancy, bends the orbit to fit it. The error in one unmodelled parameter leaks into all the others. Adding the delay to the state, as a bias to be estimated, removes the problem.
+
+## Three families of methods
+
+<figure>
+  <Image src={methods} alt="Three method families side by side. Initial orbit determination needs only measurements and station positions and gives a first position and velocity. Batch least squares also needs a starting orbit and gives a refined orbit with its covariance. Sequential processing also needs the starting covariance and updates orbit and covariance at every measurement" />
+</figure>
+
+Methods are classified by what they need and what they give:
+
+- **Initial orbit determination (IOD)** starts from nothing but measurements and the stations' positions. It relies on approximations and on the nonlinear two-body equations, and returns a first position and velocity. Gauss's method is the classic example. Its result is good enough to start the next step, no more.
+- **Batch least squares** also needs a starting orbit, from IOD or from a previous solution. It processes a whole batch of measurements at once, linearises around the current orbit, solves for a correction, and repeats until the corrections stop: a sequence of [nonlinear least squares](../nonlinear-least-squares/) iterations. It returns a refined orbit and its covariance. [The next article](../batch-least-squares-od/) works through one.
+- **Sequential processing** also needs the covariance of the starting orbit. It moves forward in time, alternating a prediction of state and covariance with an update at each new measurement: an [extended Kalman filter](../extended-kalman-filter/) with an orbit as its state. It returns the orbit and its covariance at every measurement time, and handles naturally the parameters that drift, which is why it is the method of choice for real-time navigation.
+
+In practice the three are used in sequence: IOD gets the process started, batch least squares produces a solid reference orbit, and a sequential filter keeps it up to date as new data arrive.
+
+## Key takeaways
+
+- Orbit determination estimates a spacecraft's state, position and velocity at an epoch, from a finite set of noisy measurements; it began in 1801 with Gauss and the recovery of Ceres.
+- Two models link measurements and state: a force model $\dot{\mathbf x} = \mathbf f(\mathbf x, t) + \mathbf w$, and a sensor model $\mathbf y = \mathbf h(\mathbf x, t) + \boldsymbol\varepsilon$ made of a measurement model and a bias model.
+- The state transition matrix maps small changes and covariance forward in time; the measurement matrix $\mathbf H$ says how much each measurement sees each part of the state.
+- Classical methods assume two-body motion; optimal methods use realistic models and estimate every unknown that affects the data, because an unmodelled bias leaks into the orbit.
+- Initial orbit determination gives a first orbit from scratch, batch least squares refines it with all data at once, and sequential filters update orbit and covariance measurement by measurement.

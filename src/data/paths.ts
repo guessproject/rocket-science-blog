@@ -33,8 +33,10 @@ export const PATHS = [
       { slug: 'normal-distribution', title: 'Mean, variance and the normal distribution: describing a measurement error' },
       { slug: 'least-squares', title: 'Least squares, from line fitting to sensor fusion' },
       { slug: 'kalman-filter-step-by-step', title: 'The Kalman filter, step by step' },
-      { slug: 'batch-least-squares-od', title: 'Batch least squares for an orbit' },
-      { slug: 'sequential-od-ekf', title: 'Sequential orbit determination with the EKF' },
+      { slug: 'extended-kalman-filter', title: 'The extended Kalman filter: tracking a ship by radar' },
+      { slug: 'what-is-orbit-determination', title: 'What is orbit determination? From Piazzi\'s lost planet to the best estimate of an orbit' },
+      { slug: 'batch-least-squares-od', title: 'Batch least squares for an orbit: residuals, the STM and the differential correction' },
+      { slug: 'process-noise-and-stochastic-models', title: 'Process noise and stochastic models: modelling what we don\'t know' },
     ],
   },
   {
@@ -49,6 +51,20 @@ export const PATHS = [
       { slug: 'nonlinear-least-squares', title: 'Least squares for nonlinear systems: guess, linearise, correct, repeat' },
       { slug: 'kalman-filter-step-by-step', title: 'The Kalman filter, step by step' },
       { slug: 'extended-kalman-filter', title: 'The extended Kalman filter: tracking a ship by radar' },
+    ],
+  },
+  {
+    id: 'orbit-determination',
+    title: 'Orbit determination, from measurements to orbit',
+    blurb: 'The whole orbit determination chain: the problem, batch least squares, the forces, the measurements, process noise, and the sensors that collect the data.',
+    steps: [
+      { slug: 'what-is-orbit-determination', title: 'What is orbit determination? From Piazzi\'s lost planet to the best estimate of an orbit' },
+      { slug: 'batch-least-squares-od', title: 'Batch least squares for an orbit: residuals, the STM and the differential correction' },
+      { slug: 'forces-on-a-satellite', title: 'Forces that matter: geopotential, Sun and Moon, sunlight and drag' },
+      { slug: 'measurement-model', title: 'What a sensor sees: the measurement model, information and observability' },
+      { slug: 'process-noise-and-stochastic-models', title: 'Process noise and stochastic models: modelling what we don\'t know' },
+      { slug: 'optical-and-radar-tracking', title: 'Telescopes and radars: angles, range, Doppler and the speed of light' },
+      { slug: 'gps-orbit-determination', title: 'GPS in orbit: pseudoranges, dilution of precision and data for orbit determination' },
     ],
   },
 ];

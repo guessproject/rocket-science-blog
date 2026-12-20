@@ -64,10 +64,12 @@ Each article is the accessible, intuition-first companion of a notebook in
 | 20 | Estimation | 🔴 | [Least squares for nonlinear systems: guess, linearise, correct, repeat](https://guessproject.github.io/rocket-science-blog/articles/nonlinear-least-squares/) | Observation_and_Estimation/07 | published |
 | 21 | Estimation | 🔴 | [The Kalman filter, step by step](https://guessproject.github.io/rocket-science-blog/articles/kalman-filter-step-by-step/) | Observation_and_Estimation/08, 09 | published |
 | 22 | Estimation | 🔴 | [The extended Kalman filter: tracking a ship by radar](https://guessproject.github.io/rocket-science-blog/articles/extended-kalman-filter/) | Observation_and_Estimation/10 | published |
-| 23 | Orbit determination | 🟡 | What is orbit determination? | Orbit_Determination/01 | planned |
-| 24 | Orbit determination | 🟡 | What we measure: range, Doppler, angles, GPS | Orbit_Determination/04, 06, 07 | planned |
-| 25 | Orbit determination | 🔴 | Forces that matter: geopotential, third bodies, SRP, drag | Orbit_Determination/03 | planned |
-| 26 | Orbit determination | 🔴 | Batch least squares for an orbit | Orbit_Determination/02 | planned |
-| 27 | Orbit determination | 🔴 | Process noise: modelling what we don't know | Orbit_Determination/05 | planned |
+| 23 | Orbit determination | 🟡 | [What is orbit determination? From Piazzi's lost planet to the best estimate of an orbit](https://guessproject.github.io/rocket-science-blog/articles/what-is-orbit-determination/) | Orbit_Determination/01 | published |
+| 24 | Orbit determination | 🔴 | [Batch least squares for an orbit: residuals, the STM and the differential correction](https://guessproject.github.io/rocket-science-blog/articles/batch-least-squares-od/) | Orbit_Determination/02 | published |
+| 25 | Orbit determination | 🟡 | [Forces that matter: geopotential, Sun and Moon, sunlight and drag](https://guessproject.github.io/rocket-science-blog/articles/forces-on-a-satellite/) | Orbit_Determination/03 | published |
+| 26 | Orbit determination | 🟡 | [What a sensor sees: the measurement model, information and observability](https://guessproject.github.io/rocket-science-blog/articles/measurement-model/) | Orbit_Determination/04 | published |
+| 27 | Orbit determination | 🔴 | [Process noise and stochastic models: modelling what we don't know](https://guessproject.github.io/rocket-science-blog/articles/process-noise-and-stochastic-models/) | Orbit_Determination/05 | published |
+| 28 | Orbit determination | 🟡 | [Telescopes and radars: angles, range, Doppler and the speed of light](https://guessproject.github.io/rocket-science-blog/articles/optical-and-radar-tracking/) | Orbit_Determination/06 | published |
+| 29 | Orbit determination | 🟡 | [GPS in orbit: pseudoranges, dilution of precision and data for orbit determination](https://guessproject.github.io/rocket-science-blog/articles/gps-orbit-determination/) | Orbit_Determination/07 | published |
 
-Suggested publishing order for the next articles: 23, 24, 26, …
+Figures for the orbit determination articles: `python3 scripts/od-illustrations.py src/assets/od` (add `--numbers` to print the values quoted in the text).

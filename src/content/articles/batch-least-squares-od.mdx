@@ -1,0 +1,158 @@
+---
+title: "Batch least squares for an orbit: residuals, the STM and the differential correction"
+description: "Classical orbit determination in practice: a two-body force model, its system matrix and state transition matrix, and the batch least squares loop that corrects a rough orbit until the residuals are pure noise. A worked example with two radar stations takes an orbit 2.7 km off down to centimetres, then maps its covariance forward."
+pubDate: 2026-12-20
+topic: orbit-determination
+level: advanced
+inShort: "Start from a rough guess of the orbit. Predict what the stations should have measured, compare with what they did measure, and call the differences residuals. The state transition matrix tells how each residual would change if the initial orbit were nudged, so least squares can compute the nudge that shrinks all residuals at once. The orbit equations are nonlinear, so the correction is not exact: apply it and repeat. In our example, one day of range and Doppler data from two stations takes an initial orbit 2.7 km off to one that matches the data to the noise level in three iterations. The same machinery gives the covariance of the result, and the STM carries it forward, showing how the uncertainty grows along the track."
+notebook: Orbit_Determination/02-Classical_Orbit_Determination.ipynb
+tags: [orbit-determination, batch-least-squares, differential-correction, state-transition-matrix, covariance, residuals]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import residuals from '../../assets/od/batch-od-residuals.svg';
+import covariance from '../../assets/od/batch-od-covariance.svg';
+
+[Orbit determination](../what-is-orbit-determination/) needs a force model, a sensor model and an estimator. This article puts the simplest version of each together and runs it: two-body gravity, range and range-rate from ground stations, and batch [least squares](../least-squares/). It is classical orbit determination, and it is the backbone on which the more realistic methods are built.
+
+## The force model: two bodies
+
+The state is position and velocity, $\mathbf x = [x,\ y,\ z,\ v_x,\ v_y,\ v_z]^\mathsf T$, and the only force is the central body's point-mass gravity:
+
+$$
+\dot{\mathbf r} = \mathbf v, \qquad \dot{\mathbf v} = -\mu\,\frac{\mathbf r}{r^3}, \qquad r = \lVert\mathbf r\rVert,
+$$
+
+compactly $\dot{\mathbf x} = \mathbf f(\mathbf x)$. It is nonlinear, through the $1/r^3$, and it ignores everything else: a fine approximation for a few hours, not for days, as the [next article](../forces-on-a-satellite/) will show.
+
+## The system matrix and the STM
+
+Take a nominal trajectory $\mathbf x_n(t)$ and a small deviation $\delta\mathbf x$ from it. To first order the deviation obeys a linear equation,
+
+$$
+\delta\dot{\mathbf x} = \mathbf A(t)\,\delta\mathbf x, \qquad \mathbf A(t) = \left.\frac{\partial\mathbf f}{\partial\mathbf x}\right|_{\mathbf x_n(t)} .
+$$
+
+Since $\dot{\mathbf r} = \mathbf v$, the top half of $\mathbf A$ is trivial: the derivative of $\dot{\mathbf r}$ is zero with respect to $\mathbf r$ and the identity with respect to $\mathbf v$. The physics is in the bottom-left block, the **gravity gradient** $\mathbf G = \partial\dot{\mathbf v}/\partial\mathbf r$:
+
+$$
+\mathbf A = \begin{bmatrix} \mathbf 0_{3\times3} & \mathbf I_{3\times3} \\ \mathbf G & \mathbf 0_{3\times3} \end{bmatrix}, \qquad
+\mathbf G = \frac{\mu}{r^5}\begin{bmatrix}
+3x^2 - r^2 & 3xy & 3xz \\
+3xy & 3y^2 - r^2 & 3yz \\
+3xz & 3yz & 3z^2 - r^2
+\end{bmatrix}.
+$$
+
+$\mathbf G$ tells how neighbouring trajectories pull apart or come together in the central field: stretched along the radius, squeezed across it, the same tidal pattern that will reappear with the Sun and the Moon.
+
+Integrating $\dot{\boldsymbol\Phi} = \mathbf A(t)\boldsymbol\Phi$ from $\boldsymbol\Phi(t_0, t_0) = \mathbf I_6$, alongside the orbit itself, gives the [state transition matrix](../orbit-state-transition-matrix/). In $3\times3$ blocks,
+
+$$
+\begin{bmatrix} \delta\mathbf r(t) \\ \delta\mathbf v(t) \end{bmatrix} =
+\begin{bmatrix} \boldsymbol\Phi_{rr} & \boldsymbol\Phi_{rv} \\ \boldsymbol\Phi_{vr} & \boldsymbol\Phi_{vv} \end{bmatrix}
+\begin{bmatrix} \delta\mathbf r_0 \\ \delta\mathbf v_0 \end{bmatrix}.
+$$
+
+Each block answers a concrete question, such as: if the initial velocity were off by 1 mm/s, how far off would the position be three hours later? That is $\boldsymbol\Phi_{rv}$.
+
+## Residuals
+
+A station measures, at time $t_k$, a quantity $\mathbf y_k$. With the current estimate of the orbit we can compute what it *should* have measured, $\mathbf h(\mathbf x_k)$, where $\mathbf x_k$ is the estimated state propagated to $t_k$. The difference is the **residual**:
+
+$$
+\mathbf r_k = \mathbf y_k - \mathbf h(\mathbf x_k).
+$$
+
+If the orbit were perfect, the residuals would be pure measurement noise. If it is not, they show a pattern, and the pattern holds the information needed to fix it.
+
+To link a residual back to the initial state, chain the two Jacobians: the measurement matrix $\tilde{\mathbf H}_k = \partial\mathbf h/\partial\mathbf x$ at $t_k$, times the STM from $t_0$ to $t_k$,
+
+$$
+\mathbf H_k = \tilde{\mathbf H}_k\,\boldsymbol\Phi(t_k, t_0), \qquad
+\mathbf r_k \approx \mathbf H_k\,\delta\mathbf x_0 + \boldsymbol\varepsilon_k .
+$$
+
+Every measurement, whenever it was taken, becomes a linear equation in the same six unknowns $\delta\mathbf x_0$.
+
+## The batch least squares correction
+
+Stack all the residuals into one vector $\mathbf r$ and all the $\mathbf H_k$ into one tall matrix $\mathbf H$. Least squares chooses the correction that minimises the weighted sum of the *squared* residuals, each measurement weighted by the inverse of its variance, $\mathbf W = \mathbf R^{-1}$. The answer is the familiar normal equation:
+
+$$
+\delta\hat{\mathbf x}_0 = \left(\mathbf H^\mathsf T\mathbf W\mathbf H\right)^{-1}\mathbf H^\mathsf T\mathbf W\,\mathbf r .
+$$
+
+The dynamics are nonlinear, so this correction is only as good as the linearisation. The method, called **differential correction**, therefore iterates, exactly as in [nonlinear least squares](../nonlinear-least-squares/):
+
+1. Propagate the current estimate $\hat{\mathbf x}_0$ and its STM over the whole measurement arc.
+2. Compute residuals $\mathbf r_k$ and partials $\mathbf H_k$ for every measurement.
+3. Solve the normal equation for $\delta\hat{\mathbf x}_0$ and update $\hat{\mathbf x}_0 \leftarrow \hat{\mathbf x}_0 + \delta\hat{\mathbf x}_0$.
+4. Repeat until the correction is negligible and the residuals look like noise.
+
+The word *batch* means that all the measurements are processed together at every iteration, and the answer refers to one epoch, $t_0$.
+
+## A worked example
+
+A satellite flies a near-circular orbit at 700 km altitude, inclined 51.6°. Two ground stations, one in California and one in Sicily, track it for one day whenever it is more than 10° above their horizon: 13 passes, 301 measurement times, each with a range ($\sigma = 5$ m) and a range-rate ($\sigma = 5$ mm/s). The measurements are simulated from the true orbit with random noise. The estimation starts from a guess that is 2.7 km and 2.3 m/s away from the truth.
+
+<figure>
+  <Image src={residuals} alt="Range residuals of a batch least squares orbit fit after successive iterations. With the initial guess, 2.7 km off, residuals reach tens of kilometres and follow clear patterns; after one correction they are a few hundred metres; at convergence they are scattered noise of about 5 metres RMS" />
+  <figcaption>Each vertical streak is one pass. Note the different scales: kilometres, then hundreds of metres, then metres.</figcaption>
+</figure>
+
+| Iteration | Range RMS | Range-rate RMS | Weighted RMS |
+|---|---|---|---|
+| 0 (initial guess) | 19.0 km | 124 m/s | 17 776 |
+| 1 | 345 m | 1.4 m/s | 207 |
+| 2 | 6.6 m | 23 mm/s | 3.44 |
+| 3 | 5.2 m | 4.9 mm/s | 1.01 |
+
+The initial residuals are huge, and far from random: a 2.7 km error in the initial state has become tens of kilometres by the later passes, because a small error in velocity changes the orbital period and the satellite drifts along its track. After one correction the residuals are hundreds of metres; after three, they are scattered noise with the same spread as the measurement errors.
+
+The last column is the best single check of a fit. The **weighted RMS** divides each residual by its σ: a value close to 1 means that the residuals are as large as the noise model says they should be, no larger and no smaller. Here it is 1.01. A value well above 1 would mean a model error, in the forces, the measurements or the noise levels; a value well below 1 would mean that the noise was overestimated.
+
+The final estimate is within about 7 cm of the true position. Such accuracy is only possible because the data were simulated with exactly the same two-body model the estimator uses. With real data, a two-body model would leave residuals of many kilometres after a day, and the force model of the next article would be needed.
+
+## How good is the answer? The covariance
+
+Least squares gives more than an orbit. With the weights equal to the inverse measurement variances, the covariance of the estimated initial state is
+
+$$
+\mathbf P_0 = \left(\mathbf H^\mathsf T\mathbf W\mathbf H\right)^{-1}.
+$$
+
+Without the weights, as $(\mathbf H^\mathsf T\mathbf H)^{-1}$, it would only be correct if every measurement had a variance of exactly 1, so the weighting matters. In the example the 1σ uncertainties at epoch are 0.13 m radial, 0.21 m in-track and 0.30 m cross-track, consistent with the actual 7 cm error.
+
+The STM then carries this uncertainty to any other time:
+
+$$
+\mathbf P(t) = \boldsymbol\Phi(t, t_0)\,\mathbf P_0\,\boldsymbol\Phi^\mathsf T(t, t_0).
+$$
+
+<figure>
+  <Image src={covariance} alt="One-sigma position uncertainty of the fitted orbit in the radial, in-track and cross-track directions over five days. It stays below half a metre during the one-day measurement arc; afterwards the in-track uncertainty grows steadily while radial and cross-track stay small and oscillate" />
+</figure>
+
+Viewed in the satellite's own radial, in-track and cross-track frame, the three directions behave very differently. Radial and cross-track uncertainties stay small and simply oscillate once per orbit. The in-track uncertainty grows steadily, from 0.2 m at epoch to about 2 m after five days. The reason is the same that made the initial residuals grow: any uncertainty in the semi-major axis is an uncertainty in the period, and a period error accumulates, orbit after orbit, into a position error along the track. The same drift appears in [rendezvous](../rendezvous-hcw-equations/), where a small radial offset makes a spacecraft slide ahead of or behind its target.
+
+This is also why orbit predictions are always worst along the track, and why the uncertainty of a prediction is usually drawn as a long, thin ellipsoid pointing in the direction of motion.
+
+## The limits of the batch approach
+
+Batch least squares is robust and transparent, and it remains the standard for producing a precise reference orbit from a few days of data. Its limits are the ones of the method itself:
+
+- **One epoch, one set of parameters.** Every unknown must be constant over the whole arc, or follow a model known in advance. A drag coefficient that changes with the satellite's attitude cannot be captured.
+- **Linearisation.** Each iteration relies on the STM, so the starting orbit must be close enough for the linear approximation to hold, which is why initial orbit determination comes first.
+- **No real time.** A new measurement means reprocessing the whole batch.
+
+The sequential approach, the [extended Kalman filter](../extended-kalman-filter/) with an orbit as its state and [process noise](../process-noise-and-stochastic-models/) to cover what the models miss, removes these limits at the cost of more modelling choices.
+
+## Key takeaways
+
+- Two-body dynamics, linearised around a reference orbit, give the system matrix $\mathbf A$, whose physical content is the gravity gradient $\mathbf G$; integrating it gives the STM.
+- Residuals compare measurements with predictions; the product $\tilde{\mathbf H}_k\boldsymbol\Phi(t_k, t_0)$ links each of them to the initial state.
+- Batch least squares solves for the correction $\left(\mathbf H^\mathsf T\mathbf W\mathbf H\right)^{-1}\mathbf H^\mathsf T\mathbf W\mathbf r$ and iterates until the residuals are noise; a weighted RMS near 1 is the sign of a good fit.
+- The covariance $\mathbf P_0 = \left(\mathbf H^\mathsf T\mathbf W\mathbf H\right)^{-1}$ needs the weights; the STM maps it forward as $\boldsymbol\Phi\mathbf P_0\boldsymbol\Phi^\mathsf T$.
+- Prediction uncertainty grows mostly along the track, because errors in the period accumulate.

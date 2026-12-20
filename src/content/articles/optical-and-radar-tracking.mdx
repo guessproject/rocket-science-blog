@@ -1,0 +1,121 @@
+---
+title: "Telescopes and radars: angles, range, Doppler and the speed of light"
+description: "How ground sensors track satellites. Optical telescopes measure precise angles against the stars but see no distance; radars measure range and Doppler day and night but struggle far away. This article covers how each works, their reference frames and error sources, one radar pass in numbers, and the light-time correction that a range measurement needs."
+pubDate: 2026-12-20
+topic: orbit-determination
+level: intermediate
+inShort: "Telescopes photograph a satellite against the stars and measure its direction to within arcseconds, but only when it is sunlit against a dark sky, only in clear weather, and with no information on distance. Radars send a radio pulse and time its echo, which gives the distance, and measure the Doppler shift, which gives how fast the distance changes. They work day and night in any weather, but their signal weakens quickly with distance, so they shine in low orbit while telescopes rule at GEO. Both need corrections: the atmosphere slows radio signals, transponders add delays, and since light takes time to travel, the satellite has moved between sending and receiving. For a satellite rising over the horizon that last effect alone is tens of metres."
+notebook: Orbit_Determination/06-Optical_and_Radar_Sensors.ipynb
+tags: [orbit-determination, tracking, optical-sensors, radar, doppler, light-time, aberration]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import pass from '../../assets/od/radar-pass.svg';
+
+The [measurement model](../measurement-model/) says what ground sensors measure: a direction, a distance, a rate of change of distance. This article looks at the instruments behind them, the two classic families of ground tracking sensors: optical telescopes and radars.
+
+## Optical sensors
+
+An optical sensor is a telescope with a digital detector, CCD or CMOS. Each image shows the satellite against a background of stars. Matching the star pattern with a star catalogue tells exactly where the telescope was pointing, so the satellite's position in the image can be converted into a precise direction at a precise, time-tagged instant. Image processing extracts the satellite's centroid and turns it into two angles.
+
+**Reference frame.** The angles are usually right ascension and declination, measured from the station but in an inertial frame, by default the mean equator and equinox of J2000 (EME2000). Other frames, such as the true equator and mean equinox (TEME) of a given date, are also used, and getting the frame wrong is a classic source of errors of tens of arcseconds.
+
+**Illumination.** A satellite is visible only if it is lit, normally by the Sun (passive tracking) or by a laser from the ground (active tracking). Being small and faint, it must be seen against a dark sky. For low orbits that leaves the twilight windows, when the station is already in darkness and the satellite, high up, is still in sunlight; GEO satellites are lit for most of the night.
+
+**Aberration.** Light from a moving source, seen by a moving observer, appears shifted towards the direction of the observer's motion, by an angle of the order of $v/c$. **Annual aberration**, due to the Earth's motion around the Sun, makes stars trace small ellipses of up to 20.5 arcseconds over the year. **Diurnal aberration**, due to the Earth's rotation, is smaller, at most 0.32 arcseconds at the equator. Both must be accounted for when angles are converted, along with the light-time effect described below.
+
+**Strengths.**
+
+- Very precise angles, often to an arcsecond or better.
+- Good for high orbits, MEO and GEO, where radar signals are too weak.
+- Passive: no transmitter, low power, and nothing for the target to detect.
+- For very distant objects, a large telescope is cheaper than an equally capable radar.
+
+**Weaknesses.**
+
+- No range: angles only. Initial orbit determination is harder, and a good orbit needs long arcs or several sites.
+- Needs a sunlit satellite and a dark sky, which limits observing to night and twilight.
+- Clouds, turbulence and light pollution cut observing time and accuracy.
+- Can be blinded by the Sun or the Moon.
+
+## Radar sensors
+
+A radar sends a radio pulse and listens for the echo. Electromagnetic waves are reflected by conducting surfaces, and they travel at the speed of light, so with transmitter and receiver in the same place the distance follows from the round-trip time $\Delta t$:
+
+$$
+\rho = \frac{c\,\Delta t}{2} .
+$$
+
+**Doppler.** A wave from an approaching source is compressed, its frequency raised; from a receding source it is stretched, its frequency lowered. Comparing the received frequency $f_r$ with the transmitted one $f_t$ gives the range-rate. For a one-way signal,
+
+$$
+\dot\rho = c\left(1 - \frac{f_r}{f_t}\right),
+$$
+
+and for a two-way echo, which is shifted twice, on the way out and on the way back, the shift is doubled, so $\dot\rho \approx \tfrac{c}{2}\left(1 - f_r/f_t\right)$.
+
+**Angles.** A radar also gives the direction of its antenna's beam at the time of transmission, as azimuth and elevation. Elevation is the angle above the horizon, from 0° to 90°; azimuth is measured along the horizon, usually from north towards east, from 0° to 360°. These are local coordinates: each station has its own frame. Angular precision is limited by the beam width and is much coarser than a telescope's.
+
+**Types.** In a **monostatic** radar, the most common, transmitter and receiver are co-located. In a **bistatic** radar they are far apart, which complicates the geometry but widens coverage. A **phased-array** radar steers its beam electronically, without moving parts, so it can scan large volumes of sky quickly and track many objects at once, which is essential for monitoring crowded low orbits.
+
+### One pass, in numbers
+
+<figure>
+  <Image src={pass} alt="Range, range-rate and elevation of a satellite in a 700 kilometre orbit during a 14-minute pass over a station in Sicily. Range falls from over 3000 km to a minimum at closest approach and rises again; range-rate goes from about minus 6 to plus 6 km/s, crossing zero exactly at closest approach, where elevation peaks" />
+</figure>
+
+The figure follows one pass of a satellite at 700 km altitude over a station in Sicily. It is above the horizon for 14 minutes and climbs to 44.5° elevation. Range falls from about 3000 km at rise to 944 km at closest approach and grows again. Range-rate goes from −6.3 km/s, approaching, to +6.3 km/s, receding, and crosses zero exactly at closest approach: that is when range is at its minimum. Range and Doppler carry complementary information: the first fixes how far, the second how fast and, through the timing of the zero crossing, when the satellite passes closest.
+
+### Error sources
+
+- **Atmospheric delay.** Radio waves are slowed by the atmosphere, so the measured range is too long. The delay depends on temperature, humidity and pressure, and two correction models are needed: one for the troposphere, up to about 50 km, and one for the ionosphere, roughly 50 to 1000 km, whose effect depends on the frequency and on solar activity.
+- **Transponder delay.** For a cooperative satellite, an on-board transponder receives the signal and sends it back, but not instantly. Its delay, typically 1000 to 3000 ns, makes the range look 150 to 450 m too long. It must be calibrated or estimated as a bias.
+- **Satellite motion.** The satellite moves while the signal is in flight, so the position when the signal is reflected is not the position when it was sent or received. This is the light-time problem below.
+
+### Two-way and three-way
+
+In **two-way** tracking one station transmits and receives its own signal, reflected or re-transmitted by the spacecraft. In **three-way** tracking one station transmits, the spacecraft re-transmits, and a *different* station receives. Measuring the Doppler shift at both ends adds geometry and is standard for deep-space navigation.
+
+**Strengths.**
+
+- Works day and night, in any weather.
+- Measures range directly and precisely, which makes initial orbit determination easier.
+- Measures velocity along the line of sight through Doppler.
+- Ideal for low orbit, where frequent precise measurements are needed to keep up with drag.
+- Imaging radars can also show a target's size, shape and spin.
+
+**Weaknesses.**
+
+- The returned signal weakens steeply with range, so MEO and GEO are hard and expensive.
+- Large radars, phased arrays above all, are very expensive to build and run.
+- Angles are much less precise than a telescope's.
+- As active systems, radars can be jammed.
+
+## Light time
+
+The ideal range at the reception time $t_r$ is the distance between the satellite and the station at that instant. But the signal does not travel infinitely fast. A signal received at $t_r$ left the satellite at an earlier time $t_t = t_r - \tau$, where $\tau$ is the **light-time delay**, and the satellite has moved in the meantime. The correct one-way range uses the satellite's position at transmission and the station's at reception:
+
+$$
+\rho(t_r) = \left\lVert\mathbf r_s(t_r - \tau) - \mathbf r_g(t_r)\right\rVert, \qquad \tau = \frac{\rho}{c} .
+$$
+
+Substituting one into the other gives an implicit equation: $\tau$ appears on both sides, once inside the satellite's position.
+
+$$
+\tau = \frac{1}{c}\left\lVert\mathbf r_s(t_r - \tau) - \mathbf r_g(t_r)\right\rVert .
+$$
+
+It is solved by iteration. Start by ignoring light time, $\tau^{(0)} = \lVert\mathbf r_s(t_r) - \mathbf r_g(t_r)\rVert/c$; put it on the right-hand side to get a better $\tau$; repeat until it stops changing. Because the satellite moves at a tiny fraction of the speed of light, convergence is very fast.
+
+Take the pass above, at the moment the satellite rises to 2° elevation. The geometric range at reception is 2836.565 km. The first iteration gives $\tau = 9.462$ ms, and the second agrees with it to $5\times10^{-12}$ s; it has converged. The corrected range is 2836.628 km: **62.7 m longer**. At closest approach the same calculation changes the range by only 0.1 m.
+
+The size of the correction is easy to understand: it is roughly the range-rate times the light time, $\dot\rho\,\tau \approx 6.3\ \text{km/s} \times 9.46\ \text{ms} \approx 60$ m. It is largest when the satellite moves fast along the line of sight, at rise and set, and vanishes when the range-rate crosses zero. Tens of metres is many times the noise of a good radar, so no precise orbit determination software leaves it out. A two-way measurement needs the same correction on both legs, up and down.
+
+## Key takeaways
+
+- Telescopes measure precise angles (RA and Dec, usually in J2000) against the star background, need a sunlit target and a dark sky, and give no range; corrections include annual (20.5″) and diurnal (0.32″) aberration.
+- Radars measure range from the echo time, $\rho = c\,\Delta t/2$, range-rate from the Doppler shift, and coarse azimuth and elevation, in any weather.
+- Telescopes rule at GEO, radars in low orbit; their strengths complement each other.
+- Radar ranges must be corrected for atmospheric delays and transponder delays; the latter is a bias of 150–450 m.
+- The light-time equation is implicit and solved by a quickly converging iteration; the correction is about $\dot\rho\,\tau$, tens of metres for a satellite rising over the horizon.

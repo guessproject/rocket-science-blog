@@ -1,0 +1,148 @@
+---
+title: "GPS in orbit: pseudoranges, dilution of precision and data for orbit determination"
+description: "A satellite with a GPS receiver can determine its own orbit. This article explains how GPS works, from the three segments and the signals to pseudoranges, carrier phase and the navigation solution, why satellite geometry matters (dilution of precision), and which GPS data to feed to orbit determination: raw observations, navigation solutions or on-board filter output, plus the RINEX and SP3 files that go with them."
+pubDate: 2026-12-20
+topic: orbit-determination
+level: intermediate
+inShort: "Each GPS satellite broadcasts its position and the time on its atomic clock. A receiver measures how long the signals took to arrive, which gives distances, but its own clock is far less precise, so these pseudoranges share an unknown offset. With four satellites in view, the receiver solves for its three coordinates and its clock error together. The quality of the result depends on the measurement errors and on the geometry: satellites spread across the sky give a sharp fix, satellites bunched together a poor one, which is what dilution of precision measures. For orbit determination, the best data are the receiver's raw pseudoranges and carrier phases, processed on the ground with precise GPS orbits: they can give orbits accurate to centimetres."
+notebook: Orbit_Determination/07-GPS_Sensors.ipynb
+tags: [orbit-determination, gps, gnss, pseudorange, carrier-phase, dilution-of-precision, rinex, sp3]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import dop from '../../assets/od/gps-dop.svg';
+
+[Telescopes and radars](../optical-and-radar-tracking/) track a satellite from the ground. A GPS receiver on board lets the satellite track itself: it listens to the GPS constellation and works out where it is, much like a phone does. For satellites in low orbit this has become the most common source of data for [orbit determination](../what-is-orbit-determination/).
+
+## The system
+
+GPS (Global Positioning System) has three segments:
+
+- **Space segment**: at least 24 satellites in six orbital planes at about 20 200 km altitude, each carrying very accurate atomic clocks. The constellation is designed so that at least four satellites are in view from anywhere on Earth at any time.
+- **Control segment**: a worldwide network of ground stations that monitors the satellites' health, orbits and clocks, and uploads navigation data to them.
+- **User segment**: the receivers, in cars, phones, aircraft and spacecraft.
+
+Each satellite broadcasts two kinds of information:
+
+- The **navigation message** contains the ephemeris of the transmitting satellite, which lets the receiver compute where it was when the signal left, its clock corrections, and the **almanac**, a coarse description of the whole constellation.
+- The **ranging codes** are pseudo-random noise (PRN) sequences, unique to each satellite, that identify it and allow the signal's travel time to be measured. The original design has two: the Coarse/Acquisition (C/A) code, open to everyone, and the Precision code, P(Y), encrypted for authorised users.
+
+The signals are carried on three frequencies:
+
+| Signal | Frequency | Content |
+|---|---|---|
+| L1 | 1575.42 MHz | C/A code (civil) and P(Y) code (military) |
+| L2 | 1227.60 MHz | P(Y) code; also L2C, a modern civil signal |
+| L5 | 1176.45 MHz | civil signal for safety-of-life and high-precision use, more robust to interference and multipath |
+
+Having more than one frequency matters because the ionosphere delays each frequency by a different amount, as we will see.
+
+## Pseudoranges
+
+A receiver measures the time a signal took to travel from the satellite, by matching the incoming code with a copy generated inside the receiver. Multiplied by the speed of light, this **time of arrival** gives a distance. With the transmission time $t_1$ read on the satellite's clock and the reception time $t_2$ read on the receiver's,
+
+$$
+\tilde\rho = c\,(t_2 - t_1) .
+$$
+
+It is called a **pseudorange** because the two clocks are not synchronised. The satellite's clock offset from GPS time is measured by the control segment and broadcast in the navigation message, so the receiver can remove it. The receiver's own clock, a cheap quartz oscillator, is another matter: its offset $t_u$ from GPS time is unknown, and every pseudorange contains the same error $c\,t_u$. With $\mathbf s$ the satellite's position and $\mathbf u$ the receiver's,
+
+$$
+\tilde\rho = \lVert\mathbf s - \mathbf u\rVert + c\,t_u .
+$$
+
+The clock error is large: an offset of one millisecond is 300 km of range. It cannot be ignored; it becomes a fourth unknown.
+
+## Carrier phase
+
+High-precision users go further and measure the **phase of the carrier wave** itself. The L1 carrier has a wavelength of about 19 cm, far shorter than a chip of the C/A code (about 300 m), so tracking a fraction of a cycle gives the distance with millimetre-level noise. The catch is that the receiver cannot tell how many whole cycles lie between it and the satellite: this **integer ambiguity** must be resolved, or estimated, by processing. Done well, carrier phase gives positions accurate to centimetres.
+
+## The navigation solution
+
+With four satellites in view the receiver has four equations in four unknowns, its position $(x_u, y_u, z_u)$ and its clock offset $t_u$:
+
+$$
+\tilde\rho_i = \sqrt{(x_i - x_u)^2 + (y_i - y_u)^2 + (z_i - z_u)^2} + c\,t_u, \qquad i = 1, \dots, 4 .
+$$
+
+The equations are nonlinear, and are solved exactly like [nonlinear least squares](../nonlinear-least-squares/): linearise around a guess, solve for a correction, repeat. With more than four satellites, the system is overdetermined and least squares gives the best fit. The sequence of positions over time is the **navigation solution**.
+
+How robust is it? In a simulated test with five satellites in view of a receiver in Sicily, pseudorange noise of 3 m and a receiver clock that is 1 ms off, starting from the centre of the Earth, the position error drops from 1265 km to 39 km, 37 m and finally 3.6 m in four iterations, and the clock offset is recovered as 0.999992 ms.
+
+The largest errors in the pseudoranges come from the **atmosphere**, which slows down and bends the signals: the ionosphere, by an amount that depends on frequency and on solar activity, and the troposphere, by an amount that depends on the weather. A single-frequency receiver must rely on models, but there are better options:
+
+- **Dual frequency**: since the ionospheric delay scales as $1/f^2$, comparing signals on two frequencies measures it, and removes it to first order.
+- **Single differencing**: subtracting the measurements of two satellites taken at the same time by the same receiver cancels the receiver's clock error; subtracting the measurements of one satellite taken by two receivers cancels the satellite's clock error and much of the atmospheric delay.
+- **Double differencing**: the difference of two single differences, which removes both satellite and receiver clock errors.
+
+## Dilution of precision
+
+The same measurement errors can give very different position errors, depending on where the satellites are. **Dilution of precision** (DOP) measures this effect of geometry. If $\mathbf G$ is the matrix of the linearised equations, one row per satellite with the line-of-sight unit vector and a 1 for the clock, the position-and-clock covariance is $\sigma^2(\mathbf G^\mathsf T\mathbf G)^{-1}$; the DOP values are the square roots of its diagonal terms divided by $\sigma$. In short:
+
+$$
+\text{navigation error} \approx \text{measurement error} \times \text{DOP} .
+$$
+
+<figure>
+  <Image src={dop} alt="Two sketches of a GPS receiver with four satellites, drawn in a vertical plane. With satellites spread from horizon to horizon the error ellipse of the position is small. With the four satellites bunched overhead the same range errors produce an ellipse stretched vertically, more than ten times taller, because height and receiver clock error become hard to tell apart: a large dilution of precision" />
+  <figcaption>A two-dimensional illustration: east, up and receiver clock as unknowns. Each blue strip is what one pseudorange says about the position; the orange ellipse is the resulting uncertainty.</figcaption>
+</figure>
+
+When the satellites are spread across the sky, from near the horizon to high up, each pseudorange constrains the position in a different direction, and the region where all the constraints agree is small: here the horizontal DOP is 0.6 and the vertical 1.8. When they are bunched together, all the constraints point the same way and the intersection is broad. The figure shows an extreme case, four satellites within 20° of the zenith: the horizontal DOP grows to 2.4 and the vertical to 26.5. The vertical suffers most because a satellite overhead sees a change in height and a change in the receiver's clock in almost the same way, so the two can barely be told apart. It is also why GPS is always worse in height than horizontally: there are never satellites below the horizon.
+
+## GPS data for orbit determination
+
+A spacecraft's receiver can deliver three kinds of data:
+
+1. **Raw observations**: pseudoranges, carrier phases, Doppler and signal strength for every GNSS satellite in view (not only GPS), usually in the RINEX format. Processed on the ground with precise GPS orbits and clocks, they give orbits accurate to 10–20 cm, or better with carrier phase.
+2. **Navigation solutions**: the positions computed on board, typically accurate to 2–3 m. They need no information about the GPS constellation, which makes them easy to use.
+3. **On-board filter output**: navigation solutions smoothed by an on-board Kalman filter, which also gives velocity. Best avoided: the filter runs low-fidelity models, and its errors can grow to around 20 m.
+
+The residuals of an orbit determination reveal the difference. With raw data they are Gaussian and uncorrelated, the ideal case. With navigation solutions they show structure, correlated residuals with breaks each time the receiver changes the set of satellites it uses. With on-board filter output the breaks are smoothed away but the residuals stay strongly correlated, a sign that the data have already been processed and are no longer independent measurements.
+
+Working with raw data allows several combinations, depending on what the receiver provides:
+
+| Measurement | What it removes |
+|---|---|
+| C/A, P1 or P2 pseudorange | nothing: receiver clock phase and frequency are estimated |
+| Single-differenced pseudorange (two GPS satellites, same instant) | receiver clock errors |
+| Dual-frequency pseudorange (P1 and P2 combined) | first-order ionospheric delay |
+| Dual-frequency single-differenced pseudorange | both |
+| L1 or L2 carrier phase | nothing: receiver clock estimated, much lower noise |
+| Single-differenced, dual-frequency, or dual-frequency single-differenced phase | the same as for pseudoranges, with phase precision |
+
+### RINEX files
+
+The Receiver Independent Exchange Format, **RINEX**, stores GNSS data independently of the receiver's make. There are three types of file: **observation** files, with pseudoranges and phases at each epoch; **navigation** files, with the broadcast ephemerides and clock corrections; and **meteorological** files. An observation file starts with a header that lists, for each constellation (G for GPS, E for Galileo, and so on), how many observation types are recorded and their codes, such as C1C for the C/A code on L1. Then, epoch by epoch, come the receiver time tag and one line of observations for each satellite in view. The full specification is public, for example [RINEX 3.02](https://files.igs.org/pub/data/format/rinex302.pdf).
+
+### Precise GPS orbits: SP3 files
+
+To process raw data, the positions and clocks of the GPS satellites themselves are needed, and the broadcast ephemerides are only good to a metre or so. **SP3** files provide precise, post-processed GPS orbits and clocks. The European Space Agency publishes them, organised by **GPS week**, on its [navigation office site](https://navigation-office.esa.int/products/gnss-products/).
+
+GPS weeks count from 6 January 1980. For tracking data taken on 18 August 2025, for example, the GPS week is 2380 and the day of the year is 230: open the folder for week 2380 and pick the file with day 230 in its name. Another source is the National Geospatial-Intelligence Agency, whose antenna phase centre (APC) ephemerides are distributed in the same format; make sure the date range covers the whole tracking data set.
+
+## GPS on a spacecraft: pros and cons
+
+**Advantages.**
+
+- **Autonomy and real time**: the satellite knows its own orbit without ground tracking, which matters for autonomous manoeuvres.
+- **Accuracy**: dual-frequency receivers with carrier phase, post-processed, give centimetre-level orbits in low orbit, rivalling or beating ground tracking networks.
+- **Fewer ground stations**, and lower operating costs.
+- **Continuous coverage**: no dependence on passes over stations or on the weather.
+- **Better science**: precise, timely orbits are essential to geolocate Earth-observation images and measurements.
+
+**Disadvantages.**
+
+- **Best in low orbit**, up to about 2000 km. Above the constellation, at MEO and GEO, the receiver sees only the weak signals that spill past the Earth's edge, and the geometry is poor.
+- **Signal environment**: GPS signals are not designed for users in orbit; they are weak, and antennas need careful design.
+- **Radiation**: receivers must be radiation-hardened.
+- **Processing power and energy**: running a filter on board takes computing power, and on tight power budgets receivers may be switched on only part of the time, leaving gaps in the data.
+
+## Key takeaways
+
+- GPS satellites broadcast ranging codes and navigation messages on L1, L2 and L5; a receiver measures pseudoranges, $\tilde\rho = \lVert\mathbf s - \mathbf u\rVert + c\,t_u$, which include its own clock error.
+- Four satellites give four equations for position and clock, solved iteratively; carrier phase gives centimetre precision once its integer ambiguities are resolved.
+- Ionospheric delay is removed with two frequencies; differencing between satellites or receivers cancels clock errors.
+- Navigation error ≈ measurement error × DOP: spread satellites give low DOP, bunched satellites high DOP, worst in the vertical.
+- For orbit determination, raw RINEX observations with precise SP3 orbits are best; on-board navigation solutions are simpler but metre-level, and filtered outputs should be avoided.

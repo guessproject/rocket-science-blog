@@ -1,0 +1,120 @@
+---
+title: "What a sensor sees: the measurement model, information and observability"
+description: "Radars measure range and Doppler, telescopes measure angles, GPS receivers measure pseudoranges. The measurement model links each observable to the orbit, its Jacobian says how much each measurement sees each part of the state, and the Fisher information matrix adds it all up. A geostationary example shows why a measurement can carry information without making the orbit observable, until the dynamics step in."
+pubDate: 2026-12-20
+topic: orbit-determination
+level: intermediate
+inShort: "Every tracking measurement is a function of the spacecraft's state: a distance, a rate of change of distance, or a direction. The measurement model writes that function down, and its derivatives, the measurement matrix H, say how strongly a measurement reacts to each part of the state. Strong reaction plus low noise means a lot of information, which the Fisher information matrix measures. But information is not the same as observability: a range alone says how far the satellite is and nothing about the direction, a pair of angles says the direction and nothing about the distance. Over time the orbital dynamics mix position and velocity, and measurements that see only part of the state at any instant end up pinning down all of it."
+notebook: Orbit_Determination/04-Measurement_Model.ipynb
+tags: [orbit-determination, measurement-model, observability, fisher-information, range, doppler, angles]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import rangeAngles from '../../assets/od/range-vs-angles.svg';
+import geoAngles from '../../assets/od/geo-angles.svg';
+
+In [orbit determination](../what-is-orbit-determination/), the sensor model is the second link between the data and the orbit. Its core is the **measurement model**: for a given state $\mathbf x$, what should the instrument read?
+
+$$
+\mathbf y = \mathbf h(\mathbf x, t) + \boldsymbol\varepsilon .
+$$
+
+Sensors are best grouped by what they measure, the **observable**, rather than by the technology inside them:
+
+| Sensor | Observables |
+|---|---|
+| Radar | range, range-rate (Doppler), azimuth and elevation |
+| Laser ranging | range, very precise |
+| Optical telescope | right ascension and declination, or azimuth and elevation |
+| GNSS receiver on board | pseudorange, carrier phase |
+
+## Three kinds of observable
+
+Let $\boldsymbol\rho = \mathbf r_\text{sat} - \mathbf r_\text{station}$ be the vector from the station to the satellite, and $\dot{\boldsymbol\rho} = \mathbf v_\text{sat} - \mathbf v_\text{station}$ its rate of change. Everything a ground station measures is a function of these two vectors.
+
+**Range** is the length of $\boldsymbol\rho$:
+
+$$
+\rho = \lVert\mathbf r_\text{sat} - \mathbf r_\text{station}\rVert .
+$$
+
+**Range-rate**, measured through the Doppler shift of the signal, is how fast that length changes. It is the relative velocity projected on the line of sight:
+
+$$
+\dot\rho = \frac{\boldsymbol\rho\cdot\dot{\boldsymbol\rho}}{\rho} .
+$$
+
+Unlike range, it carries direct information about velocity, along the line of sight. Since the dynamics tie position and velocity together, adding Doppler to range usually improves an orbit a great deal.
+
+**Angles** give the direction of the line of sight, the unit vector
+
+$$
+\hat{\boldsymbol\rho} = \frac{\boldsymbol\rho}{\rho},
+$$
+
+expressed as two angles: right ascension and declination in an inertial frame for telescopes, azimuth and elevation in the local horizon frame for radars and some telescopes. For instance, in the station's inertial axes, $\alpha = \operatorname{atan2}(\rho_y, \rho_x)$ and $\delta = \arcsin(\rho_z/\rho)$.
+
+<figure>
+  <Image src={rangeAngles} alt="Three sketches of what a ground station learns. A range measurement places the satellite on a thin spherical shell; a pair of angles places it in a thin cone along the line of sight; together they confine it to a small region where shell and cone intersect" />
+  <figcaption>Not to scale: real shells and cones are much thinner.</figcaption>
+</figure>
+
+The information is of a different kind. A range places the satellite on a sphere around the station, thin but huge: the distance is known, the direction is not. A pair of angles places it on a thin cone, in practice a line, from the station: the direction is known, the distance is not. This **range ambiguity** of optical measurements is why optical orbit determination from a single site needs long arcs, or several sites. Together, a range and two angles pin down a position.
+
+## A nonlinear link, and its linearisation
+
+The measurement model is almost always nonlinear. In the simplest case, a station at the origin of a plane tracking a satellite at $(x, y)$,
+
+$$
+\rho = \sqrt{x^2 + y^2} .
+$$
+
+Estimators need its linearisation, the **measurement matrix**, also called the sensitivity matrix or measurement Jacobian:
+
+$$
+\mathbf H = \frac{\partial h}{\partial\mathbf x} = \begin{bmatrix} \dfrac{\partial\rho}{\partial x} & \dfrac{\partial\rho}{\partial y} \end{bmatrix}
+= \begin{bmatrix} \dfrac{x}{\rho} & \dfrac{y}{\rho} \end{bmatrix} .
+$$
+
+It is the unit vector along the line of sight. That is the whole story of range: it responds fully to motion towards or away from the station and not at all to sideways motion. For angles, the Jacobian points across the line of sight and is divided by $\rho$: angles see sideways motion, less sharply the farther away the satellite is. The [radar example of the extended Kalman filter](../extended-kalman-filter/) shows both, side by side.
+
+Since $\mathbf H$ depends on where the satellite is, it must be re-evaluated around the current estimate at every step: this is what makes [nonlinear least squares](../nonlinear-least-squares/) iterate and what the extended Kalman filter does at every measurement.
+
+## Information
+
+Each entry of $\mathbf H$ says how much a measurement moves when one component of the state moves. A large derivative means that the measurement contains a lot of information about that component; a small one means that it barely notices it. Noise works the other way: a precise sensor tells more than a noisy one. The **Fisher information matrix** combines the two:
+
+$$
+\mathbf F = \mathbf H^\mathsf T\mathbf R^{-1}\mathbf H ,
+$$
+
+where $\mathbf R$ is the covariance of the measurement noise. Information from independent measurements simply adds up, and its inverse is the best covariance any unbiased estimator can reach. It is no coincidence that it is exactly the matrix inverted in [batch least squares](../batch-least-squares-od/), $\mathbf P = (\mathbf H^\mathsf T\mathbf W\mathbf H)^{-1}$ with $\mathbf W = \mathbf R^{-1}$: least squares extracts all the information there is.
+
+Two rules follow from the formula: a larger sensitivity means more information, and a larger noise means less. The most useful observable is the one that reacts strongly to the state and is measured precisely.
+
+## Information is not observability
+
+Information and observability are different things. **Information content** says how much a measurement contributes. **Observability** says whether all the measurements together are enough to determine the whole state uniquely. In matrix terms, the state is observable when $\mathbf F$ can be inverted.
+
+A single pair of angles carries information, but it cannot determine a six-dimensional orbital state: it fixes two numbers, not six. Neither can a set of angles taken all at the same instant. What makes the state observable is time. As the satellite moves, the dynamics mix position and velocity, and a part of the state that was invisible at first starts to show in the measurements.
+
+<figure>
+  <Image src={geoAngles} alt="Changes in right ascension and declination of a geostationary satellite seen from Sicily over two days, after moving its initial position by one kilometre. An in-track offset shifts right ascension by a few arcseconds; a cross-track offset makes declination oscillate once a day; a radial offset at first barely shows but then makes right ascension drift by tens of arcseconds per day, because it changes the orbital period" />
+</figure>
+
+The figure shows it for a geostationary satellite watched by a telescope in Sicily, about 37 000 km away. The initial position is moved by 1 km in each of three directions, and the plot shows how much the measured angles change:
+
+- **In-track**: right ascension shifts at once by 5.5 arcseconds, the angle that 1 km subtends at 37 000 km, and then wobbles by up to 16 arcseconds over the day, because the shifted orbit is slightly eccentric. Visible immediately.
+- **Cross-track**: declination shifts by 5.5 arcseconds, and then oscillates once a day as the orbit plane is now slightly tilted. Visible immediately.
+- **Radial**: almost nothing at first, 0.6 arcseconds of parallax in declination, because the satellite moved nearly along the line of sight. But a higher orbit is a slower orbit: the satellite falls behind, and right ascension drifts by about 100 arcseconds a day, 200 after two days.
+
+So a short arc of angles barely constrains the distance of a GEO satellite, while a long arc does, indirectly, through the orbital period. This is observability at work, and it is why optical tracking of GEO satellites needs nights of data, or a range measurement to break the ambiguity.
+
+## Key takeaways
+
+- The measurement model $\mathbf h$ gives the expected reading for a state; range, range-rate and angles are functions of the station-to-satellite vector and its rate.
+- Range fixes a distance, angles fix a direction, range-rate adds velocity information along the line of sight.
+- The measurement matrix $\mathbf H = \partial\mathbf h/\partial\mathbf x$ is the line-of-sight unit vector for range, and a perpendicular direction divided by distance for angles; it must be re-evaluated around the current estimate.
+- The Fisher information $\mathbf H^\mathsf T\mathbf R^{-1}\mathbf H$ grows with sensitivity and shrinks with noise; its inverse is the best achievable covariance.
+- A state is observable when all measurements together determine it; dynamics make parts of the state that one measurement cannot see visible over time.

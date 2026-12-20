@@ -115,7 +115,7 @@ The EKF works so often that it is easy to forget its limits:
 - **It tends to be overconfident.** Linearisation drops the higher-order terms, so the computed $\mathbf P$ tends to underestimate the real error. Some process noise, sometimes called stabilising noise, is almost always needed, even when the dynamics are perfectly known.
 - **It assumes Gaussian noise.** Outliers, multipath or a non-Gaussian error distribution can break it; real systems screen residuals before using them.
 
-When nonlinearity is strong, alternatives such as the unscented Kalman filter, which propagates a handful of sample points through the nonlinear models instead of linearising them, or particle filters, do better at higher cost. For spacecraft navigation, though, the EKF remains the standard. With an orbit as the state, ranges and Doppler shifts as measurements, and gravity, drag and solar pressure as the dynamics, this same loop is **sequential orbit determination**, the topic where this series is heading.
+When nonlinearity is strong, alternatives such as the unscented Kalman filter, which propagates a handful of sample points through the nonlinear models instead of linearising them, or particle filters, do better at higher cost. For spacecraft navigation, though, the EKF remains the standard. With an orbit as the state, ranges and Doppler shifts as measurements, and gravity, drag and solar pressure as the dynamics, this same loop is **sequential orbit determination**, one of the methods of [orbit determination](../what-is-orbit-determination/), where [process noise and stochastic models](../process-noise-and-stochastic-models/) take care of what the force model leaves out.
 
 ## Key takeaways
 

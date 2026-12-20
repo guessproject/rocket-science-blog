@@ -1,0 +1,141 @@
+---
+title: "Process noise and stochastic models: modelling what we don't know"
+description: "No force model is perfect and some parameters, like the drag coefficient of a tumbling satellite, change in ways nobody can predict. Least squares can only fit them as constants; a sequential filter can follow them with stochastic models. This article explains the Gauss–Markov, Vasicek and random-walk models, how process noise enters the covariance, and how to choose between them, with a simulated drag parameter and a gap in the data."
+pubDate: 2026-12-20
+topic: orbit-determination
+level: advanced
+inShort: "Some quantities in orbit determination follow known laws, but others, like a drag coefficient that changes as a satellite turns, or a station clock that drifts, change unpredictably. A least squares fit can only treat them as constants, maybe one constant per stretch of data. A Kalman filter can do better: it treats them as random processes, and lets the measurements say where they are now. Three models cover most cases: Gauss–Markov when the long-term mean is known, Vasicek when it must be estimated too, random walk when there is no mean to return to. They differ most when the data stop: the first two relax back towards their mean with a bounded uncertainty, the random walk stays put while its uncertainty grows without end. Process noise is the extra covariance that keeps a filter honest about everything its models leave out."
+notebook: Orbit_Determination/05-Stochastic_Models_and_Process_Noise.ipynb
+tags: [orbit-determination, process-noise, stochastic-models, gauss-markov, vasicek, random-walk, kalman-filter, drag]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import piecewise from '../../assets/od/piecewise-least-squares.svg';
+import models from '../../assets/od/stochastic-models.svg';
+
+[Orbit determination](../what-is-orbit-determination/) has to estimate many unknowns. Most follow known physical laws: the orbit obeys the equations of motion, a tropospheric delay follows a model of the atmosphere. Others do not. The [drag coefficient](../forces-on-a-satellite/) of a satellite changes as it turns; solar radiation pressure changes with the angle of the panels; a measurement bias wanders for reasons nobody models. At first approximation they are taken as constants, but that is rarely the whole truth.
+
+The sources of uncertainty are always the same:
+
+- the physics is not known, or is mismodelled;
+- the inputs, such as the initial conditions, are not known perfectly;
+- for some quantities, such as how a bias changes over time, there is no prediction model at all;
+- physical models are simplified, for instance a sphere instead of the real shape of the satellite for drag.
+
+## Two ways to deal with it
+
+**The least squares approach** fits the unknown with a model fixed in advance, usually a constant. If the true value moves, the fit returns an average.
+
+<figure>
+  <Image src={piecewise} alt="Noisy measurements of a drag correction oscillating between 5 and 35 percent. A single least squares constant gives the average, about 20 percent, and misses the oscillation; constants fitted every 45 minutes follow it roughly as a staircase" />
+</figure>
+
+In the figure the quantity oscillates between 5% and 35%. One constant over 12 hours gives its average, 19.6%, but misses it by 10.6% RMS. A constant every 45 minutes does better, 5.0% RMS, at the price of many more parameters and a staircase that knows nothing about what happens between steps. Worse, the covariance of such a fit is overoptimistic, because it assumes the model is right.
+
+**The filter approach** treats the unknown as a **stochastic process**: a quantity that evolves in time with a random component. A sequential estimator, a [Kalman filter](../kalman-filter-step-by-step/), naturally follows such a quantity, because at every step it predicts it, then lets the next measurement correct it. No prediction model valid over the whole time span is needed, only a statistical description of how fast and how far the quantity can wander.
+
+## Choosing a stochastic model
+
+A good stochastic model shares the character of the quantity it represents. Three questions decide it:
+
+- **Bounded or not?** A ballistic coefficient cannot be negative or huge: it stays within a range. A clock's phase drifts in one direction forever, with no bound.
+- **How fast can it change?** Can a drag coefficient double in 5 seconds? Surely not: the dynamics of the satellite limit the rate.
+- **Is the mean known?** For a ballistic coefficient we can estimate a mean from the average cross-section; for atmospheric density we can take the mean from a density model. Then we estimate the correction to that mean. If the mean is not known, we estimate the whole value.
+
+Stochastic models are used for atmospheric density, drag and solar-pressure coefficients, thrust errors, and sensor biases. The three below are the workhorses, all discussed in more depth in [the random processes article](../random-processes/).
+
+### Gauss–Markov: known mean, bounded
+
+The Gauss–Markov process models the deviation $x$ from a known mean (zero here). From one measurement time to the next it evolves as
+
+$$
+x(t_{k+1}) = \Phi_k\,x(t_k) + \sqrt{1 - \Phi_k^2}\;w(t_k), \qquad \Phi_k = e^{\alpha\lvert t_{k+1} - t_k\rvert},\ \alpha < 0,
+$$
+
+where $w$ is Gaussian white noise with variance $\sigma_w^2$, the size of the expected deviation from the mean. The noise term is only there to describe how the process wanders; in the filter's prediction it is replaced by its mean, zero, and what remains is an exponential decay.
+
+The decay rate is set by the **half-life** $\tau$, the time for the estimate to fall by half without new data:
+
+$$
+e^{\alpha\tau} = \tfrac12 \quad\Longrightarrow\quad \alpha = \frac{\ln 0.5}{\tau} = -\frac{\ln 2}{\tau} .
+$$
+
+With frequent measurements $\Phi \approx 1$ and the estimate carries over almost unchanged; across a long gap $\Phi \to 0$ and the estimate relaxes to the mean. The variance follows the same pattern:
+
+$$
+P(t_{k+1}) = \Phi_k^2\,P(t_k) + \left(1 - \Phi_k^2\right)\sigma_w^2 .
+$$
+
+The first term *shrinks* the variance, which seems odd, but it goes with the estimate shrinking towards the mean; the second term, the **process noise** $Q_k = (1 - \Phi_k^2)\sigma_w^2$, adds uncertainty. Over a long gap the variance tends to $\sigma_w^2$: we are back to knowing only that the quantity lies somewhere around its mean.
+
+### Vasicek: unknown mean, bounded
+
+When the mean is not known, the Vasicek model estimates two states, the current value $V$ and its long-term mean $b$:
+
+$$
+V(t_{k+1}) = \Phi_k\,V(t_k) + (1 - \Phi_k)\,b + \sqrt{1 - \Phi_k^2}\;w(t_k), \qquad
+\mathbf Q_k = \begin{bmatrix} (1 - \Phi_k^2)\,\sigma_w^2 & 0 \\ 0 & 0 \end{bmatrix} .
+$$
+
+Without data the value decays towards the *estimated* mean rather than towards a fixed number. The process noise acts on the value only; the zero in the second row says that the mean itself is constant over the analysis.
+
+### Random walk: no mean, unbounded
+
+A random walk adds an independent random step at each interval:
+
+$$
+x(t_{k+1}) = x(t_k) + \sigma\sqrt{\Delta t}\;Z(t_k), \qquad Z \sim \mathcal N(0, 1),
+$$
+
+with $\sigma$ the diffusion coefficient. The step grows as $\sqrt{\Delta t}$, so the variance grows linearly with time, $\sigma^2\Delta t$. Its state transition is the identity: nothing decays, and the last estimate is simply held.
+
+## A simulated example
+
+A classic illustration uses real orbit determination runs: a cylindrical satellite spinning at constant rate, tracked by GPS, with drag modelled as if it were a sphere. As the satellite spins, the area facing the flow changes and so does the true ballistic coefficient, which the estimator must follow. The figure below reproduces the essence of that experiment with a toy version: a correction to the declared ballistic coefficient that oscillates around +20% with a period of 1.5 hours, measured directly with 8% noise every two minutes for 12 hours, and then not at all for the next 12. In real orbit determination the correction is not measured directly, it is inferred from its effect on the orbit, but the filters behave the same way.
+
+<figure>
+  <Image src={models} alt="A drag correction that oscillates around plus 20 percent is estimated for 12 hours with three stochastic models, then measurements stop. Gauss-Markov follows the oscillation and in the gap decays to zero, the declared mean, with an uncertainty that levels off. Vasicek also learns the mean, about 20 percent, and decays towards it. The random walk holds its last value while its uncertainty grows without limit" />
+</figure>
+
+While data arrive, the three filters behave alike: they follow the oscillation with an error of about 5% RMS. The difference is in the gap:
+
+- **Gauss–Markov** (half-life 3 hours) decays exponentially to zero, the declared mean: from 19% at the end of the data to 1% twelve hours later. Its σ grows but levels off at $\sigma_w = 40\%$. The oscillation during the data was centred well above zero, a hint that the declared mean is too small, but this model cannot correct it.
+- **Vasicek** (half-life 45 minutes) learns the mean as it goes, about 17% ± 12% against a true 20%, and in the gap decays towards that estimated mean instead of towards zero. Its uncertainty also stays bounded.
+- **Random walk** holds its last value, 16%, for the whole gap, and its σ keeps growing, from 4% to 52% after 12 hours and more after that.
+
+The random walk is the right model for a clock bias, which really does wander without limit, and the wrong one for a drag coefficient, which does not. For a bounded quantity, the bounded models give both a better estimate and a more honest uncertainty when data are missing.
+
+## Rules of thumb
+
+Operational experience suggests a few guidelines:
+
+- Use **Vasicek** when the mean is not well known.
+- Most force-model variations are tied to the orbital period: use a half-life of about **half an orbit** with Vasicek, and about **two orbits** with Gauss–Markov.
+- Changes in solar-pressure and drag area can be larger than expected: look at the attitude profile before choosing $\sigma_w$.
+- Keep the **random walk** for clock biases.
+
+## Process noise
+
+More generally, **process noise** is the part of the uncertainty model that accounts for the unknown aspects of how the estimated states evolve. It enters the filter as an additive term $\mathbf Q$ in the covariance prediction:
+
+$$
+\mathbf P(t_{k+1}) = \boldsymbol\Phi(t_{k+1}, t_k)\,\mathbf P(t_k)\,\boldsymbol\Phi^\mathsf T(t_{k+1}, t_k) + \mathbf Q(t_{k+1}) .
+$$
+
+Without it, the covariance of a filter shrinks with every measurement and the filter becomes convinced it knows the orbit perfectly; it then ignores new data and drifts away from the truth, a failure called divergence. Process noise keeps the filter open to the measurements.
+
+In orbit determination it comes in two flavours:
+
+- **Stochastic models for parameters**: each uncertain parameter, such as the ballistic coefficient, is added to the state with its own stochastic sequence, and its process noise is part of that definition, as for the Gauss–Markov and Vasicek models above.
+- **Process noise for model deficiencies**: errors that cannot be pinned to one parameter, such as the truncation of the gravity field, are covered by specialised process noise models added directly to the orbit states.
+
+Batch least squares has no equivalent: it needs a deterministic model for everything over the whole arc. That is the main reason why operational orbit determination of satellites with uncertain forces relies on sequential filters.
+
+## Key takeaways
+
+- Unknowns without a prediction model, such as drag and solar-pressure coefficients or sensor biases, can be fitted as constants by least squares, or followed as stochastic processes by a filter.
+- Gauss–Markov models a deviation from a known mean, with half-life $\tau$ and $\alpha = -\ln 2/\tau$; without data it decays to the mean and its variance levels off at $\sigma_w^2$.
+- Vasicek also estimates the mean and decays towards it; the random walk has no mean, holds its value and lets its variance grow without bound.
+- Process noise $\mathbf Q$ is added to the predicted covariance to represent what the models leave out; without it a filter becomes overconfident and diverges.
+- Choose the model from the physics: bounded or not, how fast it can change, whether its mean is known.

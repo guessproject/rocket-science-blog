@@ -75,7 +75,7 @@ The time constant is a dial between the two extremes:
 - A very small $\tau$ makes every sample independent: white noise.
 - A very large $\tau$ makes the value nearly constant over the time we look: a bias that changes slowly.
 
-This flexibility is why Gauss–Markov processes are everywhere in orbit determination. A force we cannot model well, such as atmospheric drag on a day of high solar activity, can be given a correction term that follows a Gauss–Markov process. The filter then estimates the correction from the data, and when the measurements stop, the time constant decides how long the last correction is still trusted before it fades back to zero.
+This flexibility is why Gauss–Markov processes are everywhere in orbit determination (see [process noise and stochastic models](../process-noise-and-stochastic-models/)). A force we cannot model well, such as atmospheric drag on a day of high solar activity, can be given a correction term that follows a Gauss–Markov process. The filter then estimates the correction from the data, and when the measurements stop, the time constant decides how long the last correction is still trusted before it fades back to zero.
 
 ## Errors in a real instrument
 

@@ -98,7 +98,7 @@ Take a circular orbit 7 000 km from the Earth's centre and push the satellite fo
   <Image src={orbitStm} alt="Left: along-track deviation of a satellite pushed forward by 1 metre per second, followed for ten orbits; it falls behind by about 175 kilometres and the state transition matrix prediction overlaps the truth. Right: the error of the prediction after one orbit grows with the square of the push" />
 </figure>
 
-The satellite falls **behind**, as it did in the [rendezvous article](../rendezvous-hcw-equations/): 175 km after ten orbits, with a small wobble each orbit. The STM prediction lies on top of the true, fully nonlinear deviation. The right panel shows its limit: the prediction error after one orbit grows with the square of the push. It is 24 m for 1 m/s and 2.4 km for 10 m/s, because the STM is a first-order approximation.
+The satellite falls **behind**, as it did in the [rendezvous article](../rendezvous-hcw-equations/): 175 km after ten orbits, with a small wobble each orbit. The STM prediction lies on top of the true, fully nonlinear deviation. The right panel shows its limit: the prediction error after one orbit grows with the square of the push. It is 24 m for 1 m/s and 2.4 km for 10 m/s, because the STM is a first-order approximation. The same matrix is the engine of [batch orbit determination](../batch-least-squares-od/), where it links every measurement back to the initial state and carries the covariance forward.
 
 ## An STM you can write down
 

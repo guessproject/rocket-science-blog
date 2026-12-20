@@ -115,7 +115,7 @@ Gauss–Newton is fast when it works, but it has conditions:
 - **The problem must be observable.** If $\mathbf H^\mathsf T\mathbf W\mathbf H$ is singular, or nearly so, the correction is undefined or huge. A near-singular matrix is the algebraic face of a near-unobservable unknown.
 - **Convergence needs a test.** The usual ones are a small correction, or a cost that has stopped decreasing.
 
-In orbit determination this method is called **batch least squares**. The unknowns are the six numbers of the orbit at one epoch, the measurements are ranges, Doppler shifts and angles spread over days, and $\mathbf H$ is built by chaining the measurement Jacobian with the [state transition matrix of the orbit](../orbit-state-transition-matrix/). A preliminary orbit provides the first guess, and a few iterations refine it.
+In orbit determination this method is called **[batch least squares](../batch-least-squares-od/)**. The unknowns are the six numbers of the orbit at one epoch, the measurements are ranges, Doppler shifts and angles spread over days, and $\mathbf H$ is built by chaining the measurement Jacobian with the [state transition matrix of the orbit](../orbit-state-transition-matrix/). A preliminary orbit provides the first guess, and a few iterations refine it.
 
 ## Key takeaways
 

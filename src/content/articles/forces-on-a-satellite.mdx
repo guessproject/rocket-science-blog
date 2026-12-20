@@ -1,0 +1,140 @@
+---
+title: "Forces that matter: geopotential, Sun and Moon, sunlight and drag"
+description: "A real orbit is shaped by much more than a point-mass Earth. This article goes through the force model used in precise orbit determination: the harmonics of Earth's gravity field, the tidal pull of the Sun and the Moon, solar radiation pressure, atmospheric drag and its dependence on the solar cycle, and thrust, then compares their sizes from low orbit to GEO."
+pubDate: 2026-12-20
+topic: orbit-determination
+level: intermediate
+inShort: "Point-mass gravity explains most of a satellite's motion, but not all of it. The Earth is flattened and lumpy; the Sun and the Moon pull the satellite slightly differently from the way they pull the Earth; sunlight pushes on it; in low orbit the thin upper atmosphere slows it down; and its own thrusters never deliver exactly the planned push. Each effect is a term in the force model. Their sizes span ten orders of magnitude and depend strongly on altitude: drag dominates the non-gravitational forces in low orbit and vanishes higher up, while the Sun and the Moon matter more and more as the orbit grows, until at GEO they are as large as the Earth's flattening. The hardest parts to model, drag above all, become parameters to estimate."
+notebook: Orbit_Determination/03-Force_Model.ipynb
+tags: [orbit-determination, force-model, geopotential, third-body, solar-radiation-pressure, drag, space-weather]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import magnitudes from '../../assets/od/force-magnitudes.svg';
+import thirdBody from '../../assets/od/third-body.svg';
+import f107 from '../../assets/od/f107.svg';
+
+The [batch least squares example](../batch-least-squares-od/) fitted one day of simulated data to centimetres, because the data and the estimator shared the same two-body model. Real data are not so kind. Fit a real satellite with two-body gravity alone and the residuals grow to kilometres within hours. Precise [orbit determination](../what-is-orbit-determination/) needs a **force model** that includes every acceleration large enough to matter:
+
+$$
+\ddot{\mathbf r} = \mathbf a_\text{central body} + \mathbf a_\text{third bodies} + \mathbf a_\text{drag} + \mathbf a_\text{SRP} + \mathbf a_\text{thrust} + \mathbf a_\text{other},
+$$
+
+where *other* collects the small terms: solid and ocean tides, Earth albedo and infrared radiation, relativistic corrections. Here are the main ones, in order of size.
+
+## Earth's gravity field
+
+For a point-mass Earth, the acceleration is the gradient of a simple potential:
+
+$$
+\ddot{\mathbf r} = -\frac{GM}{r^3}\,\mathbf r = \nabla U, \qquad U = \frac{GM}{r}.
+$$
+
+The real Earth is flattened at the poles and irregular inside, and its potential is written as a series of **spherical harmonics**:
+
+$$
+U = \frac{GM}{r}\sum_{n=0}^{\infty}\sum_{m=0}^{n}\left(\frac{R_\oplus}{r}\right)^{n} P_{nm}(\sin\phi)\left(C_{nm}\cos m\lambda + S_{nm}\sin m\lambda\right),
+$$
+
+with $\phi$ and $\lambda$ the latitude and longitude of the satellite, $R_\oplus$ the Earth's equatorial radius and $P_{nm}$ the associated Legendre functions. The coefficients $C_{nm}$ and $S_{nm}$ encode how mass is distributed inside the Earth:
+
+- **Zonal** terms, $m = 0$, do not depend on longitude: they describe bands of latitude. The largest by far is $J_2 = -C_{20}$, the [equatorial bulge](../earth-is-not-a-sphere-j2/), about a thousand times smaller than the central term.
+- **Sectorial** terms, $m = n$, divide the globe into slices of longitude; $C_{22}$ and $S_{22}$ say that the equator itself is slightly elliptical.
+- **Tesseral** terms, $0 < m < n$, form a chequerboard of latitude and longitude.
+
+The factor $(R_\oplus/r)^n$ is the key to how many terms a model needs: high-degree terms fade very quickly with distance. A GEO satellite barely notices anything beyond degree 4 or so; a satellite at 400 km needs dozens of degrees, and gravity-mapping missions use hundreds.
+
+Since the inside of the Earth cannot be inspected, the coefficients are measured: by tracking satellites and reading the field from their orbit perturbations, by gravimeters at the surface, and by altimeter satellites that map the shape of the sea surface, which follows the gravity field. Modern models combine all three.
+
+## The Sun and the Moon
+
+A third body of mass $m$ at position $\mathbf s$ pulls both the satellite and the Earth. What disturbs the orbit around the Earth is the *difference* between the two pulls:
+
+$$
+\ddot{\mathbf r} = Gm\left(\frac{\mathbf s - \mathbf r}{\lVert\mathbf s - \mathbf r\rVert^3} - \frac{\mathbf s}{s^3}\right).
+$$
+
+The first term is the pull on the satellite; the second is the pull on the Earth, which accelerates the whole Earth–satellite system and so must be subtracted. What is left is a **tidal** acceleration, the same effect that raises tides in the oceans.
+
+<figure>
+  <Image src={thirdBody} alt="Arrows around a circular orbit show the perturbing acceleration of a distant third body to the right. Where the satellite is on the Earth-Sun line, on the near or far side, the arrows point away from the Earth; where it is at right angles to that line, they point back towards the Earth" />
+</figure>
+
+Both its direction and its size change around the orbit. When the satellite is on the line through the Earth and the perturbing body, on either side, it is pulled away from the Earth; when it is at right angles to that line, it is pushed back towards it. The effect grows with the size of the orbit, roughly as $2Gm\,r/s^3$, and since the Sun and the Moon rarely lie in the orbit plane it has a component out of the plane, which slowly changes the inclination and the eccentricity. For geostationary satellites this is the reason the inclination drifts by nearly a degree a year unless station-keeping manoeuvres correct it.
+
+## Solar radiation pressure
+
+Light carries momentum. A satellite that absorbs or reflects sunlight is pushed away from the Sun by a pressure equal to the solar flux $\Phi$ divided by the speed of light, $P = \Phi/c$: about $4.56\times10^{-6}$ N/m² at the Earth's distance. The resulting acceleration is
+
+$$
+\mathbf a_\text{SRP} = -P\,C_R\,\frac{A}{m}\left(\frac{1\ \text{AU}}{d}\right)^2\hat{\mathbf s},
+$$
+
+where $\hat{\mathbf s}$ points from the satellite to the Sun, $d$ is the distance to the Sun, $A/m$ is the area-to-mass ratio and $C_R = 1 + \varepsilon$ is the **radiation pressure coefficient**, between 1 for a perfectly absorbing surface and 2 for a perfect mirror. It is small, but it never stops, except in the Earth's shadow, and it matters most where other perturbations are weak: in high orbits, and for light satellites with large solar panels. Like drag, it depends on which way the satellite is facing, so $C_R$ is often estimated.
+
+## Atmospheric drag
+
+In low orbit the satellite flies through the extremely thin top of the atmosphere, and the air slows it down:
+
+$$
+\mathbf a_\text{drag} = -\frac{1}{2}\,C_D\,\frac{A}{m}\,\rho\,v_\text{rel}^2\,\hat{\mathbf v}_\text{rel},
+$$
+
+with $\mathbf v_\text{rel}$ the velocity relative to the air, which rotates with the Earth. Every factor is a problem:
+
+- The **drag coefficient** $C_D$ describes how air molecules bounce off the satellite's surfaces; typical values are between 1.5 and 3, and the right value is hard to know in advance. It is one of the parameters most often estimated in orbit determination.
+- The **area** $A$ exposed to the flow depends on the attitude, which for debris is not known at all.
+- The **density** $\rho$ is the worst. Between 300 and 600 km it falls by a factor of about 5 every 100 km, and at a given altitude it can change by a factor of several within days, because the upper atmosphere expands when the Sun heats it.
+
+The Sun heats it with extreme ultraviolet light, which cannot be measured from the ground. The usual proxy is **F10.7**, the solar radio flux at a wavelength of 10.7 cm, measured daily since 1947, in solar flux units (sfu). It follows the 11-year solar cycle, the cycle of the sunspots.
+
+<figure>
+  <Image src={f107} alt="Daily F10.7 solar flux from 2021 to 2026 with its 81-day average, rising from about 75 to peaks above 200 around 2024, then the predicted monthly values declining to a minimum near 2030 and rising again for the next cycle" />
+  <figcaption>Data: the CelesTrak space weather file used by orbit determination software (observed to September 2026, predicted after).</figcaption>
+</figure>
+
+The 81-day average went from about 75 sfu at the start of 2021 to over 200 in 2024, at the maximum of solar cycle 25; daily values spiked well above 300 during flares. During solar maximum, more energy reaches the thermosphere, the density at a given altitude rises, and satellites in low orbit lose altitude much faster. Geomagnetic storms add sudden bursts on top, as charged particles from the Sun heat the upper atmosphere near the poles.
+
+Since density cannot be computed from first principles, orbit determination uses empirical models fitted to decades of satellite drag data, driven by F10.7 and by geomagnetic indices such as Ap and Kp:
+
+- **NRLMSISE-00**: temperature and composition from the ground to about 1000 km; widely validated, the most common default.
+- **Jacchia–Bowman** (JB2008): uses more detailed solar indices and aims to follow geomagnetic storms better.
+- **DTM** (DTM2000 and successors): semi-empirical, built largely from satellite drag data, with good results in low-orbit orbit determination.
+
+All of them struggle in extreme space weather, which is why the residual error of the density model is itself treated as a random process to be estimated.
+
+## Thrust
+
+Engines change the orbit on purpose, with a thrust
+
+$$
+T = \dot m\,I_{sp}\,g_0,
+$$
+
+where $\dot m$ is the propellant mass flow and $I_{sp}$ the specific impulse. The planned value is known, but real engines never deliver exactly that: a manoeuvre that is 1% stronger than planned is a velocity error the estimator must discover. Manoeuvres are therefore modelled with their own uncertainty and often estimated, as an extra velocity change or a thrust scale factor.
+
+## Which ones matter, and where
+
+<figure>
+  <Image src={magnitudes} alt="Accelerations acting on a satellite from 200 to 40 000 km altitude on logarithmic scales. Earth point-mass gravity dominates everywhere; oblateness J2 is about a thousand times smaller; drag is the largest non-gravitational force up to about 600 kilometres, overtakes the Sun and the Moon below about 400, and fades away above 1000; Sun and Moon grow with altitude and at GEO are comparable to J2; solar radiation pressure is constant at about ten to the minus seven" />
+  <figcaption>Order-of-magnitude estimates for a typical satellite, computed with the formulas above. The degree-18 curve uses Kaula's rule of thumb for the size of the coefficients.</figcaption>
+</figure>
+
+Plotting the size of each term against altitude, as Montenbruck and Gill do in their classic book *Satellite Orbits*, sums up the force model:
+
+- **Point-mass gravity dominates everywhere**, from about 9 m/s² in low orbit to 0.2 m/s² at GEO.
+- **$J_2$ comes second**, around $10^{-2}$ m/s² in low orbit. Higher harmonics fade quickly with altitude: degree 18 is about $10^{-5}$ m/s² at 400 km and completely negligible at GEO.
+- **The Sun and the Moon grow with altitude.** At 400 km they are around $10^{-6}$ m/s²; at GEO the Moon reaches $7\times10^{-6}$ and the Sun $3\times10^{-6}$ m/s², the same order as $J_2$ there ($8\times10^{-6}$).
+- **Drag is the largest non-gravitational force in low orbit**, at $2\times10^{-6}$ m/s² at 400 km for this satellite, more than the Sun or the Moon. It falls so steeply that above about 600 km solar radiation pressure overtakes it, and above 1000 km it hardly matters.
+- **Solar radiation pressure is constant**, about $6\times10^{-8}$ m/s² for an area-to-mass ratio of 0.01 m²/kg, small but unavoidable at any altitude.
+
+The plot also tells where the uncertainty lives. Gravity is known very precisely; drag and solar pressure are known to perhaps 10–30%. In low orbit, drag is the largest source of prediction error, and the solar cycle can make it many times worse. That is why its parameters are estimated, and why the [process noise and stochastic models](../process-noise-and-stochastic-models/) of a later article exist.
+
+## Key takeaways
+
+- The force model adds to point-mass gravity the gravity-field harmonics, third-body attraction, solar radiation pressure, drag, thrust and smaller effects.
+- The geopotential is a spherical-harmonic series; its terms fade as $(R_\oplus/r)^n$, so low orbits need many more of them than high ones.
+- Third bodies act through the difference of their pull on satellite and Earth, a tidal acceleration that grows with orbit size and dominates the perturbations at GEO together with $J_2$.
+- Drag depends on $C_D$, on attitude and on an atmospheric density driven by the solar cycle (F10.7) and geomagnetic activity; it is the main source of uncertainty in low orbit.
+- What cannot be modelled precisely, such as $C_D$, $C_R$ and thrust errors, becomes part of the estimated state.
