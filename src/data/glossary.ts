@@ -9,4 +9,13 @@ export const GLOSSARY: { term: string; symbol?: string; definition: string }[] =
   { term: 'Covariance matrix', symbol: 'P', definition: 'Describes the uncertainty of an estimate: variances on the diagonal, correlations off the diagonal.' },
   { term: 'Kalman gain', symbol: 'K', definition: 'Weight that decides how much a new measurement corrects the current estimate.' },
   { term: 'Residual', symbol: '\\mathbf{y} - h(\\mathbf{x})', definition: 'Difference between what was measured and what the current estimate predicts.' },
+  { term: 'Standard deviation', symbol: '\\sigma', definition: 'Typical size of a random error: the square root of the variance. For a normal error, 68% of values fall within ±1σ, 95% within ±2σ, 99.7% within ±3σ.' },
+  { term: 'Normal distribution', symbol: '\\mathcal{N}(\\mu, \\sigma^2)', definition: 'The bell-shaped probability distribution fixed by its mean μ and standard deviation σ. Errors made of many small independent effects follow it (central limit theorem).' },
+  { term: 'Correlation coefficient', symbol: '\\rho', definition: 'Number between −1 and 1 saying how strongly two uncertain quantities vary together; 0 means no linear relation.' },
+  { term: 'Observability', definition: 'Whether the state of a system can be worked out from its measurements. If two different states give the same measurements, the system is not observable.' },
+  { term: 'Gauss–Markov process', symbol: '\\tau', definition: 'Random process that remembers its recent past and forgets it over a time constant τ; used to model slowly varying errors and forces.' },
+  { term: 'Normal equation', symbol: '\\hat{\\mathbf{x}} = (H^\\mathsf{T} W H)^{-1} H^\\mathsf{T} W \\mathbf{y}', definition: 'The least squares solution of a linear estimation problem, with each measurement weighted by the inverse of its variance.' },
+  { term: 'Measurement matrix (Jacobian)', symbol: 'H', definition: 'Partial derivatives of the predicted measurements with respect to the state: how a change in the state shows up in each measurement.' },
+  { term: 'Process noise', symbol: 'Q', definition: 'Covariance added at each Kalman filter prediction to account for what the dynamical model leaves out. Without it a filter becomes overconfident.' },
+  { term: 'Innovation', symbol: '\\mathbf{y} - H\\mathbf{x}^-', definition: 'The difference between a new measurement and its prediction, which the Kalman gain turns into a correction of the state.' },
 ];

@@ -1,0 +1,173 @@
+---
+title: "The Kalman filter, step by step"
+description: "Least squares waits for all the data; the Kalman filter updates its answer with every new measurement. It alternates two steps, predict with a model and correct with a measurement, and carries its own uncertainty along. From a running average to a falling ball, here is how it works and how process noise keeps it honest."
+pubDate: 2026-12-20
+topic: estimation
+level: advanced
+inShort: "The Kalman filter estimates the state of a system as measurements arrive, one at a time. It repeats two steps. Predict: use a model to move the estimate forward in time, and let its uncertainty grow. Update: when a measurement comes in, nudge the estimate towards it by a fraction called the Kalman gain, and shrink the uncertainty. The gain is large when the measurement is more trustworthy than the prediction, small when the prediction is better. A running average is the simplest Kalman filter. Because every model is imperfect, the filter adds process noise to its predictions; without it, the filter grows overconfident and stops listening to the data."
+notebook: Observation_and_Estimation/08-Introduction_to_Kalman_Filter.ipynb
+tags: [kalman-filter, sequential-estimation, kalman-gain, covariance, process-noise]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import kalmanLoop from '../../assets/estimation/kalman-loop.svg';
+import kalmanTemperature from '../../assets/estimation/kalman-temperature.svg';
+import kalmanProcessNoise from '../../assets/estimation/kalman-process-noise.svg';
+import kalmanFreeFall from '../../assets/estimation/kalman-free-fall.svg';
+
+In 1960 Rudolf Kálmán published a short paper on "a new approach to linear filtering and prediction problems". Within a few years his filter was running on the Apollo guidance computer, blending star sightings and radio tracking to tell the astronauts where they were on the way to the Moon. Today it is in every phone's navigation, every aircraft, every spacecraft.
+
+[Least squares](../least-squares/) collects all the measurements and processes them together, as a **batch**. The Kalman filter is **sequential**: it holds a current best estimate, and refines it each time a measurement arrives. That makes it ideal for real-time use, and it turns out to give the same answer as least squares when the problem is linear.
+
+## The simplest filter: a running average
+
+Measure a constant temperature again and again. The best estimate after $k$ readings is their average,
+
+$$
+\hat x_k = \frac{1}{k}\sum_{n=1}^{k} y_n .
+$$
+
+Recomputing the whole sum each time is wasteful. A line of algebra rewrites it in terms of the previous average:
+
+$$
+\hat x_k = \hat x_{k-1} + \frac{1}{k}\left(y_k - \hat x_{k-1}\right).
+$$
+
+Read it slowly, because it is the whole idea. The new estimate is the old one plus a correction. The correction is the **innovation**, $y_k - \hat x_{k-1}$, the surprise between what we measured and what we expected, multiplied by a weight, here $1/k$. That weight is the **Kalman gain**. As readings pile up the gain shrinks: after a hundred measurements, one more barely moves the average. And to start, we need an initial guess.
+
+## Predict, then update
+
+The full filter generalises this to a moving system, a vector state and its covariance. It loops over two phases.
+
+<figure>
+  <Image src={kalmanLoop} alt="Diagram of the Kalman filter cycle: from an initial guess, a predict step propagates the state and covariance with the model, an update step blends in each new measurement using the Kalman gain, producing the best current estimate, and the loop repeats" />
+</figure>
+
+**Predict.** Between measurements, the model carries the state forward with the [state transition matrix](../what-is-a-state-space/) $\boldsymbol\Phi$, and the covariance $\mathbf P$ along with it. The superscript $^-$ marks a predicted value:
+
+$$
+\mathbf x_{k+1}^- = \boldsymbol\Phi_k\,\mathbf x_k, \qquad
+\mathbf P_{k+1}^- = \boldsymbol\Phi_k\,\mathbf P_k\,\boldsymbol\Phi_k^\mathsf T + \mathbf Q_k .
+$$
+
+The term $\mathbf Q_k$ is the **process noise**; we will come back to it.
+
+**Update.** When a measurement $\mathbf y_{k+1} = \mathbf H\mathbf x_{k+1} + \mathbf e$ arrives, with noise covariance $\mathbf R$, the filter computes the gain, then corrects state and covariance:
+
+$$
+\mathbf K_{k+1} = \mathbf P_{k+1}^-\mathbf H^\mathsf T\left(\mathbf H\mathbf P_{k+1}^-\mathbf H^\mathsf T + \mathbf R\right)^{-1},
+$$
+
+$$
+\mathbf x_{k+1} = \mathbf x_{k+1}^- + \mathbf K_{k+1}\left(\mathbf y_{k+1} - \mathbf H\mathbf x_{k+1}^-\right), \qquad
+\mathbf P_{k+1} = \left(\mathbf I - \mathbf K_{k+1}\mathbf H\right)\mathbf P_{k+1}^- .
+$$
+
+The gain balances two uncertainties. $\mathbf H\mathbf P^-\mathbf H^\mathsf T$ is how uncertain the *prediction* of the measurement is; $\mathbf R$ is how noisy the *measurement* is. In one dimension, with $H = 1$, the gain is simply
+
+$$
+K = \frac{p^-}{p^- + r},
+$$
+
+a number between 0 and 1:
+
+- **close to 1** when the measurement is much better than the prediction ($r \ll p^-$): the filter jumps to the measurement;
+- **close to 0** when the prediction is much better ($p^- \ll r$): the filter keeps its prediction and barely notices the data;
+- **0.5** when the two are equally good: it splits the difference.
+
+That is exactly the [fusion of two normal distributions](../normal-distribution/), with the prediction as one instrument and the measurement as the other.
+
+## A worked example by hand
+
+A thermometer has $\sigma = 2$ °C, so $r = 4$ °C². We guess the temperature is $34 \pm 3$ °C, so $p_0 = 9$ °C². The true value is 30 °C, and the first three readings are 30.9, 28.7 and 29.3. The temperature is constant, so $\Phi = 1$, $H = 1$ and, for now, $Q = 0$: prediction changes nothing, and each step is an update.
+
+| step | reading | gain $K$ | estimate (°C) | variance $p$ (°C²) | σ (°C) |
+|---|---|---|---|---|---|
+| start | | | 34.000 | 9.000 | 3.00 |
+| 1 | 30.9 | 9/13 = 0.692 | 31.854 | 2.769 | 1.66 |
+| 2 | 28.7 | 0.409 | 30.564 | 1.636 | 1.28 |
+| 3 | 29.3 | 0.290 | 30.197 | 1.161 | 1.08 |
+
+The first reading is trusted much more than our vague guess and pulls the estimate down by 2 °C. By the third, the filter is more confident and moves only 0.4 °C. Its own σ shrinks from 3 to about 1 °C, and the truth sits comfortably within it.
+
+Run it for fifty readings, now with a better thermometer ($\sigma = 1$ °C):
+
+<figure>
+  <Image src={kalmanTemperature} alt="Top: fifty noisy temperature readings scattered around 30 degrees, and the Kalman filter estimate starting from a guess of 34 and settling near 30 with a shrinking uncertainty band. Bottom: the Kalman gain falls from 0.90 to 0.020 and the standard deviation of the estimate falls to 0.14 degrees" />
+</figure>
+
+The gain starts at 0.90 and falls to 0.02; the σ of the estimate ends at 0.14 °C, close to the $1/\sqrt{50}$ of a plain average. For a constant with no process noise, the Kalman filter *is* a running average, weighted slightly by the initial guess.
+
+## Process noise: admitting the model is wrong
+
+Every model simplifies. We ignore air drag, truncate the Earth's gravity field, assume a temperature is constant when the heating is on. The truth evolves as
+
+$$
+\mathbf x_{k+1} = \boldsymbol\Phi_k\,\mathbf x_k + \mathbf w_k ,
+$$
+
+where $\mathbf w_k$ is everything the model misses. The filter cannot know $\mathbf w_k$, which is random with zero mean, so it does not add it to the state. Instead it adds its covariance, $\mathbf Q = E[\mathbf w\mathbf w^\mathsf T]$, to the predicted covariance: "after this step, I am less sure than the model alone suggests."
+
+What happens without it? Suppose the temperature is actually rising by 0.1 °C every second, but the filter's model says it is constant.
+
+<figure>
+  <Image src={kalmanProcessNoise} alt="A temperature rising steadily from 50 to 80 degrees, measured every 5 seconds, tracked by three Kalman filters whose model assumes a constant temperature: with no process noise the estimate falls further and further behind, ending 13.7 degrees low; with small process noise it follows with a constant lag; with larger process noise it follows closely" />
+</figure>
+
+With $Q = 0$ the filter becomes more and more certain of its model, its gain falls towards zero, and it effectively stops listening: by the end it is 13.7 °C behind and losing ground. The danger is that its own σ says it is doing fine. This is **filter divergence**, and it is the classic Kalman failure.
+
+A little process noise keeps the gain from collapsing. With $Q = 0.01$ °C² per step the filter follows the rise with a constant **lag error** of about 1.2 °C; with $Q = 0.25$ °C² the lag drops below 0.1 °C. The price of a larger $Q$ is a noisier estimate and a larger σ, because the filter now trusts each new measurement more. Choosing $\mathbf Q$ is a compromise, and it is the main art of filter design.
+
+When the unmodelled effect is a random acceleration with spectral density $s$, integrating it over a step $\Delta t$ gives, for a position–velocity state,
+
+$$
+\mathbf Q = s\begin{bmatrix} \Delta t^3/3 & \Delta t^2/2 \\ \Delta t^2/2 & \Delta t \end{bmatrix}.
+$$
+
+In practice $\mathbf Q$ is often a diagonal matrix tuned by trial and error, which works but rarely carries over from one problem to another.
+
+## A moving system: the falling ball
+
+Now a system that really moves. A ball is thrown upward at 15 m/s from 110 m; a radar below measures its height ten times a second with $\sigma = 1$ m. The state is height and velocity, and gravity enters as a known input $\mathbf u$ through a matrix $\mathbf G$:
+
+$$
+\begin{bmatrix} h \\ v \end{bmatrix}_{k+1}^- =
+\begin{bmatrix} 1 & \Delta t \\ 0 & 1 \end{bmatrix}
+\begin{bmatrix} h \\ v \end{bmatrix}_k
+- g\begin{bmatrix} \Delta t^2/2 \\ \Delta t \end{bmatrix},
+\qquad
+\mathbf H = \begin{bmatrix} 1 & 0 \end{bmatrix}.
+$$
+
+The filter starts from a poor guess, 120 m and 10 m/s, with σ of 5 m and 4 m/s, and a small process noise ($s = 0.05$).
+
+<figure>
+  <Image src={kalmanFreeFall} alt="Two panels for a Kalman filter tracking a falling ball from position measurements: position error and velocity error over four seconds, both shrinking and staying inside the shaded three-sigma bounds computed by the filter; the filter position error is smaller than the raw measurement error" />
+</figure>
+
+Two things stand out. The filter's position error is well below the raw 1 m noise of the radar, because each estimate combines all past measurements through the model. And the velocity, which is **never measured**, is known to ±0.3 m/s after four seconds. The model links velocity to the change in position, and the covariance $\mathbf P$ carries that link: its off-diagonal term lets a position residual correct the velocity too. Throughout, the errors stay inside the filter's own 3σ bounds, the sign of a **consistent** filter.
+
+## The cast of symbols
+
+| symbol | name | role |
+|---|---|---|
+| $\mathbf x$ | state vector | what we estimate |
+| $\mathbf P$ | state covariance | how uncertain the estimate is |
+| $\boldsymbol\Phi$ | state transition matrix | the model, from one step to the next |
+| $\mathbf G,\ \mathbf u$ | input matrix and known inputs | forces we know, such as gravity or thrust |
+| $\mathbf Q$ | process noise covariance | how wrong the model may be |
+| $\mathbf H$ | measurement matrix | how the state maps to a measurement |
+| $\mathbf R$ | measurement noise covariance | how noisy the instrument is |
+| $\mathbf K$ | Kalman gain | how much to trust each new measurement |
+
+The Kalman filter is **optimal** for linear systems with Gaussian noise: no other estimator gives a smaller error variance. Real systems, like a ship seen by radar or a spacecraft in orbit, are nonlinear, and need the [extended Kalman filter](../extended-kalman-filter/).
+
+## Key takeaways
+
+- The Kalman filter is sequential least squares: it updates a running estimate with each new measurement.
+- Each cycle predicts with the model (uncertainty grows) and updates with a measurement (uncertainty shrinks).
+- The gain weighs the prediction's uncertainty against the measurement's; in one dimension $K = p^-/(p^- + r)$, between 0 and 1.
+- A running average is the simplest Kalman filter.
+- Process noise $\mathbf Q$ admits model errors; without it the filter becomes overconfident, stops listening and diverges.
+- Quantities that are never measured, such as velocity, can be estimated through the model, and a consistent filter keeps its errors within its own 3σ bounds.

@@ -1,0 +1,127 @@
+---
+title: "Least squares for nonlinear systems: guess, linearise, correct, repeat"
+description: "Ranges, angles and orbits are not linear in the unknowns, so the normal equation cannot be applied directly. The way out is to linearise around a guess, solve for a correction, and repeat. A falling body tracked by a range sensor shows how fast it converges, and why some unknowns stay poorly determined."
+pubDate: 2026-12-20
+topic: estimation
+level: advanced
+inShort: "Most real measurements depend on the unknowns in a nonlinear way: a range is a square root of squares, an angle an arctangent. Least squares still works, but not in one step. Start from a reasonable guess, replace the nonlinear model by its tangent, its first-order Taylor expansion, around that guess, and solve the resulting linear problem for a correction. Apply the correction and repeat until nothing changes. With a decent guess it converges in a handful of iterations. The final covariance shows which unknowns the measurements pin down well and which they barely see."
+notebook: Observation_and_Estimation/07-Least_Squares_for_Nonlinear_Systems.ipynb
+tags: [least-squares, nonlinear-estimation, linearisation, jacobian, gauss-newton, observability]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import nonlinearLs from '../../assets/estimation/nonlinear-ls.svg';
+
+The [normal equation](../least-squares/) solves $\mathbf y = \mathbf H\mathbf x + \mathbf e$ in one step, but only because the measurements are a *linear* function of the unknowns. A radar does not measure $x$ or $y$; it measures a range, $\sqrt{x^2 + y^2}$. A telescope measures an angle, an arctangent. And an orbit links the state at one time to the state at another through the nonlinear law of gravitation. In general
+
+$$
+\mathbf y = \mathbf h(\mathbf x) + \mathbf e ,
+$$
+
+with $\mathbf h$ some nonlinear function, and there is no matrix $\mathbf H$ to put in the normal equation.
+
+## Linearise around a guess
+
+The trick is the one used everywhere in engineering: if a function is smooth, it looks straight when you zoom in close enough. Suppose we have a guess $\mathbf x_c$ of the state, the "current" estimate, not far from the truth. Write the best estimate as the guess plus a correction,
+
+$$
+\hat{\mathbf x} = \mathbf x_c + \Delta\mathbf x ,
+$$
+
+and expand $\mathbf h$ to first order around the guess:
+
+$$
+\mathbf h(\hat{\mathbf x}) \approx \mathbf h(\mathbf x_c) + \mathbf H\,\Delta\mathbf x,
+\qquad
+\mathbf H = \left.\frac{\partial\mathbf h}{\partial\mathbf x}\right|_{\mathbf x_c}.
+$$
+
+$\mathbf H$ is now the **Jacobian**, the matrix of partial derivatives of each predicted measurement with respect to each unknown, evaluated at the guess. Subtract the prediction from the measurements to get the residuals $\Delta\mathbf y = \mathbf y - \mathbf h(\mathbf x_c)$, and the problem becomes
+
+$$
+\Delta\mathbf y \approx \mathbf H\,\Delta\mathbf x + \mathbf e,
+$$
+
+which is linear in the correction. The weighted normal equation solves it:
+
+$$
+\Delta\mathbf x = \left(\mathbf H^\mathsf T\mathbf W\mathbf H\right)^{-1}\mathbf H^\mathsf T\mathbf W\,\Delta\mathbf y .
+$$
+
+## Then repeat
+
+Because the expansion is only approximate, $\mathbf x_c + \Delta\mathbf x$ is better than the guess but not yet the answer. So we use it as the new guess and go round again:
+
+1. Predict the measurements from the current state, $\mathbf h(\mathbf x_c)$, and form the residuals $\Delta\mathbf y$.
+2. Compute the Jacobian $\mathbf H$ at $\mathbf x_c$.
+3. Solve the weighted normal equation for $\Delta\mathbf x$.
+4. Update $\mathbf x_c \leftarrow \mathbf x_c + \Delta\mathbf x$.
+5. Stop when the correction, or the change in the cost, is negligible; otherwise go back to 1.
+
+This is the **Gauss–Newton** method. It is the inverse-problem loop of the [first article](../the-estimation-problem/), made concrete. When it converges, the covariance of the estimate is read off the last iteration, $\mathbf P = (\mathbf H^\mathsf T\mathbf W\mathbf H)^{-1}$, exactly as in the linear case.
+
+## A falling body seen by a range sensor
+
+A body is released from rest at $(x_0, y_0)$ and falls without air drag:
+
+$$
+x(t) = x_0, \qquad y(t) = y_0 - \tfrac12 g t^2 .
+$$
+
+A sensor at the origin measures only the range, 61 times over 3 seconds, with noise $\sigma = 0.5$ m:
+
+$$
+\rho(t) = \sqrt{x_0^2 + \left(y_0 - \tfrac12 g t^2\right)^2} .
+$$
+
+We want $x_0$ and $y_0$. The model is nonlinear, so we need the Jacobian. Writing $y = y_0 - \tfrac12 g t^2$, each row is
+
+$$
+\mathbf H_i = \begin{bmatrix} \dfrac{\partial\rho}{\partial x_0} & \dfrac{\partial\rho}{\partial y_0} \end{bmatrix}
+= \begin{bmatrix} \dfrac{x_0}{\rho(t_i)} & \dfrac{y}{\rho(t_i)} \end{bmatrix},
+$$
+
+the two components of the unit vector from the sensor to the body. That is a general result: a range is sensitive to position only along the line of sight.
+
+Starting from the guess $(20, 100)$ m, with the truth at $(30, 110)$ m:
+
+| iteration | $x_0$ (m) | $y_0$ (m) | RMS residual (m) |
+|---|---|---|---|
+| guess | 20.00 | 100.00 | 12.2 |
+| 1 | 32.52 | 109.57 | 0.68 |
+| 2 | 32.01 | 109.22 | 0.46 |
+| 3 | 32.02 | 109.22 | 0.46 |
+
+<figure>
+  <Image src={nonlinearLs} alt="Left: a body falling vertically from x = 30, y = 110 metres, observed by a range sensor at the origin. Right: the estimate of the starting point moving from the first guess (20, 100) to near the truth in a few iterations, ending inside a three-sigma uncertainty ellipse that is much wider in x than in y" />
+</figure>
+
+Two iterations do almost all the work; the third changes nothing at the centimetre level. The final RMS residual, 0.46 m, matches the 0.5 m noise of the sensor: the model now explains everything except the noise, which is the sign of a good fit.
+
+## Why is $x_0$ so uncertain?
+
+The estimate is $x_0 = 32.0 \pm 1.24$ m and $y_0 = 109.22 \pm 0.43$ m (1σ), with a correlation of −0.99. The truth lies about two "sigmas" away along the long axis of the uncertainty ellipse, comfortably inside its 3σ boundary. But why is $x_0$ three times worse than $y_0$, from the same measurements?
+
+Look at the Jacobian. The body is almost straight above the sensor, so the line of sight is nearly vertical. At the start, $\partial\rho/\partial x_0 = 0.26$ while $\partial\rho/\partial y_0 = 0.96$: moving the body sideways by a metre changes the range by only 26 cm. Worse, the two columns of $\mathbf H$ change very little during the fall, so a sideways shift can be almost perfectly compensated by a vertical one. That is the near −1 correlation, and the long, thin, tilted ellipse.
+
+This is [weak observability](../the-estimation-problem/) in action. The data do contain $x_0$, but faintly. The cure is not more iterations but better geometry: a second sensor off to one side, or a measurement of angle as well as range.
+
+## When it goes wrong
+
+Gauss–Newton is fast when it works, but it has conditions:
+
+- **The guess must be close enough.** The linearisation is only valid near $\mathbf x_c$; start too far away and the corrections can overshoot, oscillate, or converge to a wrong minimum.
+- **The problem must be observable.** If $\mathbf H^\mathsf T\mathbf W\mathbf H$ is singular, or nearly so, the correction is undefined or huge. A near-singular matrix is the algebraic face of a near-unobservable unknown.
+- **Convergence needs a test.** The usual ones are a small correction, or a cost that has stopped decreasing.
+
+In orbit determination this method is called **batch least squares**. The unknowns are the six numbers of the orbit at one epoch, the measurements are ranges, Doppler shifts and angles spread over days, and $\mathbf H$ is built by chaining the measurement Jacobian with the [state transition matrix of the orbit](../orbit-state-transition-matrix/). A preliminary orbit provides the first guess, and a few iterations refine it.
+
+## Key takeaways
+
+- With nonlinear measurements, linearise around a guess: $\mathbf h(\mathbf x_c + \Delta\mathbf x) \approx \mathbf h(\mathbf x_c) + \mathbf H\Delta\mathbf x$, with $\mathbf H$ the Jacobian.
+- Solve the linear problem for the correction, apply it, and iterate (Gauss–Newton) until it stops changing.
+- A good initial guess matters: the linearisation is valid only nearby.
+- A range measurement is sensitive only along the line of sight; poor geometry gives large, correlated uncertainties.
+- The covariance of the last iteration shows which unknowns the data really determine.
+- The same method, with the orbit's state transition matrix, is batch orbit determination.

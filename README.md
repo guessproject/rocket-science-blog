@@ -57,17 +57,17 @@ Each article is the accessible, intuition-first companion of a notebook in
 | 13 | Dynamical systems | 🟡 | [How computers solve equations: Newton, Euler and Runge–Kutta](https://guessproject.github.io/rocket-science-blog/articles/numerical-methods/) | Dynamic_Systems/01 | published |
 | 14 | Dynamical systems | 🟡 | [Stability from eigenvalues](https://guessproject.github.io/rocket-science-blog/articles/stability-from-eigenvalues/) | Dynamic_Systems/03 | published |
 | 15 | Dynamical systems | 🔴 | [The state transition matrix of an orbit](https://guessproject.github.io/rocket-science-blog/articles/orbit-state-transition-matrix/) | Dynamic_Systems/04 | published |
-| 16 | Estimation | 🟢 | The estimation problem: forward, inverse, observability | Observation_and_Estimation/01 | planned |
-| 17 | Estimation | 🟢 | Mean, variance and the normal distribution | Observation_and_Estimation/02 | planned |
-| 18 | Estimation | 🟡 | Random walks and Gauss-Markov processes | Observation_and_Estimation/03 | planned |
-| 19 | Estimation | 🟡 | Least squares, from line fitting to sensor fusion | Observation_and_Estimation/04, 06 | planned |
-| 20 | Estimation | 🔴 | Least squares for nonlinear systems | Observation_and_Estimation/07 | planned |
-| 21 | Estimation | 🔴 | The Kalman filter, step by step | Observation_and_Estimation/08, 09 | planned |
-| 22 | Estimation | 🔴 | The extended Kalman filter: tracking a ship | Observation_and_Estimation/10 | planned |
+| 16 | Estimation | 🟢 | [The estimation problem: from noisy measurements back to what caused them](https://guessproject.github.io/rocket-science-blog/articles/the-estimation-problem/) | Observation_and_Estimation/01 | published |
+| 17 | Estimation | 🟢 | [Mean, variance and the normal distribution: describing a measurement error](https://guessproject.github.io/rocket-science-blog/articles/normal-distribution/) | Observation_and_Estimation/02 | published |
+| 18 | Estimation | 🟡 | [Random walks and Gauss–Markov processes: errors that change in time](https://guessproject.github.io/rocket-science-blog/articles/random-processes/) | Observation_and_Estimation/03 | published |
+| 19 | Estimation | 🟡 | [Least squares, from line fitting to sensor fusion](https://guessproject.github.io/rocket-science-blog/articles/least-squares/) | Observation_and_Estimation/04, 06 | published |
+| 20 | Estimation | 🔴 | [Least squares for nonlinear systems: guess, linearise, correct, repeat](https://guessproject.github.io/rocket-science-blog/articles/nonlinear-least-squares/) | Observation_and_Estimation/07 | published |
+| 21 | Estimation | 🔴 | [The Kalman filter, step by step](https://guessproject.github.io/rocket-science-blog/articles/kalman-filter-step-by-step/) | Observation_and_Estimation/08, 09 | published |
+| 22 | Estimation | 🔴 | [The extended Kalman filter: tracking a ship by radar](https://guessproject.github.io/rocket-science-blog/articles/extended-kalman-filter/) | Observation_and_Estimation/10 | published |
 | 23 | Orbit determination | 🟡 | What is orbit determination? | Orbit_Determination/01 | planned |
 | 24 | Orbit determination | 🟡 | What we measure: range, Doppler, angles, GPS | Orbit_Determination/04, 06, 07 | planned |
 | 25 | Orbit determination | 🔴 | Forces that matter: geopotential, third bodies, SRP, drag | Orbit_Determination/03 | planned |
 | 26 | Orbit determination | 🔴 | Batch least squares for an orbit | Orbit_Determination/02 | planned |
 | 27 | Orbit determination | 🔴 | Process noise: modelling what we don't know | Orbit_Determination/05 | planned |
 
-Suggested publishing order for the next articles: 16, 17, 23, …
+Suggested publishing order for the next articles: 23, 24, 26, …

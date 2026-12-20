@@ -1,0 +1,126 @@
+---
+title: "The extended Kalman filter: tracking a ship by radar"
+description: "A radar measures range and bearing, but we want position and velocity in x and y. The link is nonlinear, so the ordinary Kalman filter does not apply. The extended Kalman filter linearises at every step around its latest estimate. Here it is at work on a ship, with the strengths and the traps that make it the workhorse of real-time navigation."
+pubDate: 2026-12-20
+topic: estimation
+level: advanced
+inShort: "The Kalman filter assumes that the dynamics and the measurements are linear functions of the state. Real problems rarely are: a radar measures distance and angle, while the state is a position in x and y. The extended Kalman filter keeps the same predict-and-update loop, but uses the full nonlinear models to predict the state and the expected measurements, and their local linear approximations, the Jacobians, to handle the uncertainties and the gain. Linearising around the current estimate at every step works very well when the estimate is already close; with a poor start or strong nonlinearity it can fail, and it tends to be overconfident unless some process noise is added."
+notebook: Observation_and_Estimation/10-Extended_Kalman_Filter.ipynb
+tags: [kalman-filter, extended-kalman-filter, nonlinear-estimation, jacobian, radar, tracking]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import ekfShip from '../../assets/estimation/ekf-ship.svg';
+import ekfErrors from '../../assets/estimation/ekf-errors.svg';
+
+The [Kalman filter](../kalman-filter-step-by-step/) is optimal, but only for linear systems. A spacecraft moves under the inverse-square law of gravity; a ground station measures its range, a square root, and its direction, an arctangent. Neither link is linear. The fix that the Apollo navigators used, and that most navigation software still uses, is the **extended Kalman filter** (EKF).
+
+## What changes
+
+The EKF is needed whenever the dynamics, the measurements, or both are nonlinear:
+
+$$
+\mathbf x_{k+1} = \mathbf f(\mathbf x_k, \mathbf u_k) + \mathbf w_k, \qquad
+\mathbf y_k = \mathbf h(\mathbf x_k) + \mathbf e_k .
+$$
+
+The idea is the same one that rescued [nonlinear least squares](../nonlinear-least-squares/): linearise around the best estimate we have. But instead of iterating, the EKF linearises once per step, around its latest estimate, and moves on. The loop becomes:
+
+**Predict**
+
+$$
+\mathbf x_{k+1}^- = \mathbf f(\mathbf x_k, \mathbf u_k), \qquad
+\mathbf P_{k+1}^- = \boldsymbol\Phi_k\,\mathbf P_k\,\boldsymbol\Phi_k^\mathsf T + \mathbf Q_k, \qquad
+\boldsymbol\Phi_k = \left.\frac{\partial\mathbf f}{\partial\mathbf x}\right|_{\mathbf x_k}.
+$$
+
+**Update**
+
+$$
+\mathbf H_{k+1} = \left.\frac{\partial\mathbf h}{\partial\mathbf x}\right|_{\mathbf x_{k+1}^-}, \qquad
+\mathbf K_{k+1} = \mathbf P_{k+1}^-\mathbf H_{k+1}^\mathsf T\left(\mathbf H_{k+1}\mathbf P_{k+1}^-\mathbf H_{k+1}^\mathsf T + \mathbf R\right)^{-1},
+$$
+
+$$
+\mathbf x_{k+1} = \mathbf x_{k+1}^- + \mathbf K_{k+1}\left(\mathbf y_{k+1} - \mathbf h(\mathbf x_{k+1}^-)\right), \qquad
+\mathbf P_{k+1} = \left(\mathbf I - \mathbf K_{k+1}\mathbf H_{k+1}\right)\mathbf P_{k+1}^- .
+$$
+
+The division of labour is the key point:
+
+- The **state** and the **predicted measurement** use the full nonlinear models $\mathbf f$ and $\mathbf h$. Nothing is approximated there.
+- The **covariance** and the **gain** use the Jacobians $\boldsymbol\Phi$ and $\mathbf H$, the local linear approximations, recomputed at every step around the current estimate.
+
+For an orbit, $\mathbf f$ is a numerical integration of the equations of motion, and $\boldsymbol\Phi$ is the [state transition matrix of the orbit](../orbit-state-transition-matrix/), integrated alongside.
+
+## The example: a ship seen by radar
+
+A ship sails in a straight line at constant speed. A radar at the origin measures, twice a second for 50 seconds, its **range** $r$ and its **bearing** $\beta$, the angle from north, measured clockwise.
+
+<figure>
+  <Image src={ekfShip} alt="A ship moving south-west in a straight line, about 3 kilometres from a radar at the origin. The radar measures the range r, the straight-line distance, and the bearing beta, the angle from north. The state is position and velocity in x and y; range and bearing are nonlinear functions of it" />
+</figure>
+
+**State and dynamics.** The state is position and velocity, $\mathbf x = [x,\ y,\ \dot x,\ \dot y]^\mathsf T$. Constant velocity is a linear model, so here $\mathbf f$ is simply a matrix:
+
+$$
+\boldsymbol\Phi = \begin{bmatrix} 1 & 0 & \Delta t & 0 \\ 0 & 1 & 0 & \Delta t \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix},
+$$
+
+with a process noise $\mathbf Q$ of the white-acceleration form, one copy for each axis, to allow for currents and small changes of course.
+
+**Measurements.** This is where the nonlinearity lives:
+
+$$
+r = \sqrt{x^2 + y^2}, \qquad \beta = \operatorname{atan2}(x, y), \qquad
+\mathbf R = \begin{bmatrix} \sigma_r^2 & 0 \\ 0 & \sigma_\beta^2 \end{bmatrix},
+$$
+
+with $\sigma_r = 1$ m and $\sigma_\beta = 0.06°$. The two noises are very different in practice: at 3 km, 0.06° is a sideways error of about 3.4 m, more than three times the range error.
+
+**Jacobian.** Differentiating $r$ and $\beta$ with respect to the state gives
+
+$$
+\mathbf H = \begin{bmatrix}
+\dfrac{x}{r} & \dfrac{y}{r} & 0 & 0 \\[2mm]
+\dfrac{y}{r^2} & -\dfrac{x}{r^2} & 0 & 0
+\end{bmatrix}.
+$$
+
+The first row is the unit vector along the line of sight: range sees motion towards or away from the radar. The second row is perpendicular to it and divided by $r$: bearing sees sideways motion, less and less sharply the farther away the ship is. Velocity does not appear, since neither measurement depends on it directly; the filter will have to infer it from how the positions change.
+
+**Start-up.** The filter needs an initial state. The first two measurements are converted to x and y, their difference over $\Delta t$ gives a rough velocity, and the initial σ is set generously: 20 to 40 m in position, 15 m/s in velocity.
+
+One practical detail: the bearing residual $y - h(\mathbf x^-)$ must be wrapped to ±180°, or a ship crossing north would produce a residual of nearly 360°.
+
+## How it performs
+
+<figure>
+  <Image src={ekfErrors} alt="Three panels for an extended Kalman filter tracking a ship from radar range and bearing: east and north position errors over 50 seconds, inside shaded three-sigma bounds, and velocity estimates that settle near minus 14 and minus 10 metres per second" />
+</figure>
+
+Within a few seconds the filter settles. The position errors stay inside the filter's own 3σ bounds throughout, so the covariance is telling the truth. After 50 s its σ is about 1.0 m east and 1.5 m north; over the second half of the run its actual errors are 1.2 m and 2.0 m RMS, against 1.6 m and 3.0 m for the raw radar fixes converted to x and y.
+
+The two axes behave differently for a reason. The ship lies east-north-east of the radar, so the line of sight is mostly along x, where the precise range measurement does the work. The north direction is mostly across the line of sight, where only the bearing helps, and the bearing is the weaker measurement at this distance. The covariance knows this: its north σ is larger.
+
+The velocity, never measured, converges to $(-14.05,\ -10.28)$ m/s against a true $(-14,\ -10)$, within its σ of about 1 m/s. It wobbles more than the positions because the process noise lets the filter believe the ship might be changing speed; a smaller $\mathbf Q$ would smooth it, at the risk of lagging behind a real manoeuvre.
+
+## The fine print
+
+The EKF works so often that it is easy to forget its limits:
+
+- **It is not optimal.** The linearisation is an approximation, so the EKF is optimal only when the problem happens to be linear, and then it *is* the ordinary Kalman filter.
+- **It needs a good start.** The Jacobians are evaluated at the current estimate. If that estimate is far off, the linearisation is wrong, the gain is wrong, and the filter can diverge instead of converging.
+- **It tends to be overconfident.** Linearisation drops the higher-order terms, so the computed $\mathbf P$ tends to underestimate the real error. Some process noise, sometimes called stabilising noise, is almost always needed, even when the dynamics are perfectly known.
+- **It assumes Gaussian noise.** Outliers, multipath or a non-Gaussian error distribution can break it; real systems screen residuals before using them.
+
+When nonlinearity is strong, alternatives such as the unscented Kalman filter, which propagates a handful of sample points through the nonlinear models instead of linearising them, or particle filters, do better at higher cost. For spacecraft navigation, though, the EKF remains the standard. With an orbit as the state, ranges and Doppler shifts as measurements, and gravity, drag and solar pressure as the dynamics, this same loop is **sequential orbit determination**, the topic where this series is heading.
+
+## Key takeaways
+
+- The EKF handles nonlinear dynamics $\mathbf f$ and measurements $\mathbf h$ by linearising around the current estimate at every step.
+- State and predicted measurements use the full nonlinear models; covariance and gain use the Jacobians $\boldsymbol\Phi$ and $\mathbf H$.
+- For range and bearing, $\mathbf H$ is the line-of-sight direction and its perpendicular divided by the range: range sees radial motion, bearing sideways motion.
+- Velocity is estimated without being measured, through the dynamics and the covariance.
+- The EKF needs a reasonable start and some process noise, and is not optimal; with an orbit as its state it becomes sequential orbit determination.

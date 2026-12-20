@@ -1,0 +1,183 @@
+---
+title: "Mean, variance and the normal distribution: describing a measurement error"
+description: "Every measurement is a little wrong, and the error cannot be predicted one reading at a time. What can be described is its behaviour on average: its mean, its spread and its shape, which is almost always the bell-shaped normal distribution. Two measurements together are better than the better one alone, and covariance says when quantities move together."
+pubDate: 2026-12-20
+topic: estimation
+level: basic
+inShort: "We cannot know the error of a single measurement, but we can describe how errors behave on average. The mean is the centre of a set of values; the variance and its square root, the standard deviation σ, say how spread out they are. Errors that come from many small causes follow the normal, or Gaussian, distribution: about 68% of readings fall within 1σ of the truth, 95% within 2σ, 99.7% within 3σ. Combining two measurements of the same thing gives a result more precise than either, weighted towards the better one. When several quantities are uncertain at once, the covariance matrix says how much each varies and whether they vary together."
+notebook: Observation_and_Estimation/02-Introduction_to_Statistic.ipynb
+tags: [statistics, normal-distribution, variance, covariance, correlation, data-fusion]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import normalSigma from '../../assets/estimation/normal-sigma.svg';
+import centralLimit from '../../assets/estimation/central-limit.svg';
+import dataFusion from '../../assets/estimation/data-fusion.svg';
+import covariance from '../../assets/estimation/covariance.svg';
+
+A thermometer reads 18.4 °C in a room at 18.0 °C. Next minute it reads 17.7, then 18.1. Each error is unpredictable, but the errors are not lawless: they cluster around zero, large ones are rarer than small ones, and the same instrument behaves the same way day after day. Statistics gives us the words to describe that behaviour, and those words are the raw material of every estimator.
+
+## Expected value and mean
+
+The **expected value** of a random quantity is its probability-weighted average: each possible outcome $x_i$ is multiplied by its probability $p_i$ and the products are added,
+
+$$
+E(x) = x_1 p_1 + x_2 p_2 + \dots + x_n p_n .
+$$
+
+For a fair die every face has probability $1/6$, so
+
+$$
+E(x) = \frac{1 + 2 + 3 + 4 + 5 + 6}{6} = 3.5 .
+$$
+
+No roll ever gives 3.5; it is what we *expect* on average, before rolling.
+
+The **mean** is the average of values we already have:
+
+$$
+\mu = \frac{1}{N}\sum_{n=1}^{N} y_n .
+$$
+
+Ten actual rolls, say 2, 5, 6, 6, 1, 4, 3, 6, 5, 4, have a mean of 4.2. The expected value is a property of the die; the mean is a property of the data, and it approaches the expected value as the number of rolls grows.
+
+## Variance and standard deviation
+
+The mean says where values sit; the **variance** says how widely they are spread around it, as the average squared distance from the mean:
+
+$$
+\sigma^2 = \frac{1}{N}\sum_{n=1}^{N} (y_n - \mu)^2 .
+$$
+
+For the values 2, 4, 4, 4, 5, 5, 7, 9 the mean is 5, the squared distances add up to 32, and the variance is $32/8 = 4$. Its square root is the **standard deviation**, $\sigma = 2$, which has the same units as the data and is the number usually quoted: "this thermometer has a σ of 0.5 °C".
+
+When the data are a sample from a larger population, the sum is divided by $N - 1$ instead of $N$. The mean of the sample is itself estimated from the same data and sits slightly closer to them than the true mean does; dividing by $N - 1$ corrects that. For large $N$ the difference is negligible.
+
+## Probability density
+
+A temperature is a continuous quantity, so the chance of reading *exactly* 18.000… °C is zero. What makes sense is the probability of falling in an interval, and a **probability density function** (PDF) $f(x)$ gives it as an area:
+
+$$
+P(a < x < b) = \int_a^b f(x)\,dx, \qquad \int_{-\infty}^{\infty} f(x)\,dx = 1 .
+$$
+
+For example, with $f(x) = 3x^2$ on $[0, 1]$, values near 1 are much more likely than values near 0: the probability of $x < 0.5$ is $0.5^3 = 0.125$, and of $x > 0.5$ it is $0.875$.
+
+## The normal distribution
+
+One density turns up again and again: the **normal**, or Gaussian, distribution,
+
+$$
+f(x) = \frac{1}{\sigma\sqrt{2\pi}}\exp\!\left[-\frac{1}{2}\left(\frac{x - \mu}{\sigma}\right)^2\right].
+$$
+
+It is entirely described by two numbers, the mean $\mu$, where the bell peaks, and the standard deviation $\sigma$, how wide it is.
+
+Why this curve? Because of the **central limit theorem**: a quantity made by adding up many small, independent random effects tends to be normally distributed, whatever the distribution of each effect. A measurement error is exactly that kind of sum: thermal noise in the electronics, small vibrations, rounding, atmospheric fluctuations.
+
+<figure>
+  <Image src={centralLimit} alt="Three bar charts of the probability of the total when rolling one, two and ten dice: one die gives a flat distribution, two a triangle peaking at 7, ten a bell shape that matches a normal curve" />
+  <figcaption>Each die is flat, nothing like a bell. Add two and the totals form a triangle; add ten and they already follow the normal curve.</figcaption>
+</figure>
+
+A Galton board shows the same thing with marbles: each one bounces left or right at a row of pins, and the pile at the bottom takes the shape of a bell.
+
+## How likely is a given error?
+
+Areas under the normal curve answer practical questions. A thermometer with $\sigma = 1$ °C, in a room at 18 °C, reads between 19 and 20 °C with probability
+
+$$
+P(19 < x < 20) = \int_{19}^{20} f(x)\,dx \approx 13.6\% .
+$$
+
+It is often clearer to measure distances in units of $\sigma$. Whatever the instrument, the fractions are always the same:
+
+<figure>
+  <Image src={normalSigma} alt="Bell curve of a normal distribution with mean 18 and standard deviation 1, with shaded bands: 68.27 percent of readings fall within one sigma, 95.45 percent within two sigma and 99.73 percent within three sigma" />
+</figure>
+
+| interval | probability of falling inside |
+|---|---|
+| $\mu \pm 1\sigma$ | 68.27% |
+| $\mu \pm 2\sigma$ | 95.45% |
+| $\mu \pm 3\sigma$ | 99.73% |
+
+This is why engineers talk of "3σ" bounds: an error outside them happens about three times in a thousand. If a filter's errors keep breaking its 3σ bounds, something in the filter is wrong.
+
+## Two measurements are better than one
+
+Measure the length of an object with a solid steel ruler ($110 \pm 5$ cm, 1σ) and with a cheap flexible tape ($120 \pm 12$ cm). It is tempting to keep the better reading and throw the other away. It is better to use both.
+
+The product of two normal curves is another normal curve, and its mean and standard deviation are
+
+$$
+\mu = \frac{\mu_1\sigma_2^2 + \mu_2\sigma_1^2}{\sigma_1^2 + \sigma_2^2},
+\qquad
+\sigma = \sqrt{\frac{\sigma_1^2\,\sigma_2^2}{\sigma_1^2 + \sigma_2^2}} .
+$$
+
+Each measurement is weighted by the *other's* variance, so the more precise one counts more. Here $\mu = 111.5$ cm and $\sigma = 4.62$ cm.
+
+<figure>
+  <Image src={dataFusion} alt="Three normal curves: the steel ruler reading 110 plus or minus 5 centimetres, the tape measure reading 120 plus or minus 12, and their fusion at 111.5 plus or minus 4.62, which is narrower than either and close to the steel ruler" />
+</figure>
+
+The fused result is closer to the steel ruler, and *narrower than either curve*: even a poor instrument adds information. This is **data fusion**, and it is the seed of everything that follows. Rewrite the mean as
+
+$$
+\mu = \mu_1 + \frac{\sigma_1^2}{\sigma_1^2 + \sigma_2^2}\,(\mu_2 - \mu_1)
+$$
+
+and it reads: start from the first value, then move towards the second by a fraction that depends on how much we trust each. That fraction is, in one dimension, the [Kalman gain](../kalman-filter-step-by-step/).
+
+## Covariance: do two quantities move together?
+
+With several uncertain quantities at once, we also need to know whether their errors are related. The **covariance** of two sets of values measures how they vary together:
+
+$$
+\sigma_{ij} = \frac{1}{m - 1}\sum_{k=1}^{m}(y_{ik} - \mu_i)(y_{jk} - \mu_j) = \rho_{ij}\,\sigma_i\,\sigma_j .
+$$
+
+The **correlation coefficient** $\rho_{ij}$ lies between −1 and 1. Close to 1, the two rise and fall together; close to −1, one rises when the other falls; near 0, they are unrelated.
+
+A small example: five students, the hours they studied and their scores.
+
+| student | hours | score |
+|---|---|---|
+| 1 | 10 | 70 |
+| 2 | 15 | 80 |
+| 3 | 20 | 90 |
+| 4 | 25 | 95 |
+| 5 | 30 | 100 |
+
+The means are 20 hours and 87 points, the variances 62.5 and 145, the covariance 93.75, and the correlation $\rho = 93.75/(\sqrt{62.5}\sqrt{145}) = 0.985$: more study, higher score, almost in lockstep.
+
+All variances and covariances go into a symmetric matrix, the **covariance matrix**:
+
+$$
+\mathbf C = \begin{bmatrix} \sigma_1^2 & \sigma_{12} & \dots & \sigma_{1n} \\ \sigma_{12} & \sigma_2^2 & \dots & \sigma_{2n} \\ \vdots & & \ddots & \vdots \\ \sigma_{1n} & \sigma_{2n} & \dots & \sigma_n^2 \end{bmatrix},
+\qquad
+\text{here}\quad
+\mathbf C = \begin{bmatrix} 62.5 & 93.75 \\ 93.75 & 145 \end{bmatrix}.
+$$
+
+<figure>
+  <Image src={covariance} alt="Two scatter plots. Left: weight against height of 257 people, rising together with correlation coefficient 0.95. Right: 1000 simulated GPS position errors, spread 2 metres east and 1 metre north with no tilt, correlation coefficient 0.02" />
+  <figcaption>Left: heights and weights of 257 people are strongly correlated, ρ = 0.95. Right: east and north errors of a simulated GPS receiver have different spreads but no correlation; the cloud is an upright ellipse.</figcaption>
+</figure>
+
+In estimation the covariance matrix of the *estimate* is everywhere, usually called $\mathbf P$. Its diagonal holds the variance of each estimated quantity; its off-diagonal terms say how their errors are linked. For an orbit, the position error along the track and the velocity error are typically strongly correlated, and ignoring that would throw away information.
+
+## Autocorrelation
+
+A last idea, which the [next article](../random-processes/) develops: a signal can be correlated with *itself* at a later time. The **autocorrelation** compares a series with a delayed copy of itself. For pure noise it drops to zero as soon as the delay is not zero: each sample is unrelated to the next. For a slowly varying signal, such as a sine wave or a drifting bias, it stays high over long delays: knowing the value now tells you something about the value later.
+
+## Key takeaways
+
+- The expected value is what we expect before measuring; the mean is the average of what we measured.
+- The standard deviation σ measures spread; the normal distribution is fixed by its mean and σ.
+- The central limit theorem explains why measurement errors are usually normal: they are sums of many small effects.
+- Within ±1σ, ±2σ, ±3σ fall 68.27%, 95.45% and 99.73% of normal errors.
+- Fusing two measurements weighted by their variances gives a result more precise than either one alone.
+- Covariance and correlation say whether uncertainties are linked; the covariance matrix collects them all.

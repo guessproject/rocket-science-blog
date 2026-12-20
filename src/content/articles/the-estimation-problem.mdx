@@ -1,0 +1,95 @@
+---
+title: "The estimation problem: from noisy measurements back to what caused them"
+description: "Predicting measurements from a known system is the easy direction. Estimation goes the other way: from imperfect measurements back to the unknowns that produced them. Here are the pieces of every estimation problem, and the question of whether it can be solved at all."
+pubDate: 2026-12-20
+topic: estimation
+level: basic
+inShort: "If we know a system perfectly, we can predict what our instruments will read: that is the forward problem. Real life runs the other way. We have readings, all slightly wrong, and want the quantities behind them, such as where a spacecraft is and how fast it moves. That is the inverse problem, or estimation. It works by comparing the real readings with what a model predicts, and adjusting the unknowns until the two agree as well as possible. Before trying, it is worth asking whether the measurements contain the answer at all: that property is called observability."
+notebook: Observation_and_Estimation/01-The_Estimation_Problem.ipynb
+tags: [estimation, inverse-problem, residuals, observability]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import forwardInverse from '../../assets/estimation/forward-inverse.svg';
+import observability from '../../assets/estimation/observability.svg';
+
+Nobody has ever measured the position of a spacecraft directly. A ground station measures how long a radio signal takes to come back, or how much its frequency has shifted; a camera measures an angle against the stars. From these indirect, slightly wrong numbers we work out where the spacecraft is, where it is going, and how sure we are. That process is **estimation**, and this series of articles is about how it works.
+
+## Three kinds of quantities
+
+Every estimation problem has the same ingredients:
+
+- **Observations**: what we measure. They always carry a random error, and there may be several types (ranges, angles, Doppler shifts) of the same system.
+- **Unknowns**: what we want. Sometimes they can be measured directly, more often not: nobody measures a velocity three hundred kilometres up with a ruler.
+- **Knowns**: what we take as given and certain, such as the mass of the Earth or the position of the tracking antenna.
+
+The line between knowns and unknowns is partly a choice. The drag coefficient of a satellite can be fixed at a textbook value, or estimated along with the orbit if we doubt it. Making it an unknown costs more measurements; fixing it at a wrong value biases everything else.
+
+## The forward problem
+
+If the parameters $\mathbf p$ of a system are known, a model can predict what the instruments will read. Two models are involved: a **dynamical model** $\mathbf f$ that says how the system evolves, and a **measurement model** $\mathbf h$ that says what an instrument sees for a given state. The real reading adds a random error $\mathbf e$:
+
+$$
+\mathbf y = \mathbf h(\mathbf x) + \mathbf e .
+$$
+
+Take a ball in free fall in a vacuum. Its height is
+
+$$
+x(t) = p_1 + p_2\,t + p_3\,t^2 ,
+$$
+
+with $p_1$ the initial height, $p_2$ the initial velocity and $p_3 = -g/2$. Give the three numbers and the height at any time follows. This is the **forward problem**, and it has a single, exact answer.
+
+## The inverse problem
+
+Now turn it around: we have a list of noisy height readings and want $p_1$, $p_2$ and perhaps $p_3$. This is the **inverse problem**, and it is what estimation means.
+
+<figure>
+  <Image src={forwardInverse} alt="Two block diagrams. Forward problem: known parameters go through the dynamics and measurement models to give predicted measurements, plus random error. Inverse problem: real measurements are compared with model predictions to form residuals, an optimiser minimises a cost and produces a new parameter estimate, which goes back into the model, in a loop" />
+  <figcaption>The two directions. The forward problem is a straight line; the inverse problem is a loop that compares, adjusts and compares again.</figcaption>
+</figure>
+
+The recipe is always the same:
+
+1. Start from a guess of the unknowns, $\hat{\mathbf p}$.
+2. Use the models to predict what each instrument should have read, $\mathbf y_m = \mathbf h_m(\hat{\mathbf p})$.
+3. Compute the **residuals**, the differences between what was measured and what was predicted: $\mathbf y - \mathbf y_m$.
+4. Choose a **cost function** that turns all the residuals into a single number, typically the sum of their squares, and adjust $\hat{\mathbf p}$ to make it as small as possible.
+5. If the models are nonlinear, repeat from step 2 with the new estimate until the cost stops decreasing.
+
+Two details matter. First, the models $\mathbf f_m$ and $\mathbf h_m$ are ours, and never match the true behaviour exactly: the result can only be as good as the models. Second, because the measurements are random, so is the estimate. A second set of readings would give a slightly different answer. A useful estimate therefore always comes with a statement of its uncertainty.
+
+If the models are linear, a single pass is enough; this is [least squares](../least-squares/), the subject of a later article. If they are nonlinear, as almost everything in orbital mechanics is, the loop must be iterated, which is [nonlinear least squares](../nonlinear-least-squares/). And if the measurements arrive one at a time and we want an answer after each, the loop becomes the [Kalman filter](../kalman-filter-step-by-step/).
+
+## Observability: is the answer in the data?
+
+Before estimating anything, it pays to ask whether the measurements contain the information we are after. A system is **observable** if its state can be worked out from its outputs. If two different states produce exactly the same measurements, no algorithm can tell them apart.
+
+<figure>
+  <Image src={observability} alt="Left: height against time of two balls thrown upward at 10 metres per second from 50 and 30 metres; the curves are parallel. Right: their velocities against time, which are the same line. A sensor that measures only velocity cannot tell the two apart, so the starting height is not observable" />
+  <figcaption>Two balls thrown up at the same speed from different heights. A speedometer records the same numbers for both: with velocity data alone, the starting height is not observable.</figcaption>
+</figure>
+
+The free-falling ball shows it. Measure only its velocity, $\dot x = p_2 + 2p_3t$, and you can recover $p_2$ and $p_3$, but $p_1$ has disappeared: every starting height gives the same readings. Add a single height measurement and the problem becomes observable again.
+
+Real cases are rarely this clear-cut. More often a quantity is *weakly* observable: it affects the measurements, but only slightly, or almost in the same way as another unknown. The estimate then exists but is very uncertain, and the uncertainty is the warning sign. We will meet this when a [range sensor tries to locate a falling body](../nonlinear-least-squares/) and when tracking stations try to separate an orbit from the forces acting on it.
+
+## What estimation needs
+
+Estimation sits on a few foundations, and the next articles build them in order:
+
+- **Statistics**: how to describe a random error, with means, variances and the [normal distribution](../normal-distribution/).
+- **Random processes**: errors that change in time, such as [random walks and Gauss–Markov processes](../random-processes/).
+- **Linear algebra and dynamics**: the [state and the state transition matrix](../what-is-a-state-space/), which link the unknowns at one time to the measurements at another.
+- **Batch estimation**: all the measurements processed together, by least squares.
+- **Sequential estimation**: measurements processed as they arrive, by the Kalman filter.
+
+## Key takeaways
+
+- An estimation problem has observations (random), unknowns (wanted) and knowns (assumed certain); where to draw the line between the last two is a modelling choice.
+- The forward problem predicts measurements from parameters; estimation is the inverse problem, from measurements back to parameters.
+- Estimation compares real and predicted measurements through residuals, and adjusts the unknowns to minimise a cost; nonlinear models need several iterations.
+- Every estimate is random and must come with its uncertainty.
+- If different states give the same measurements, the system is not observable and no amount of data will help.

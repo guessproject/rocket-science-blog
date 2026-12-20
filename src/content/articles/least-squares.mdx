@@ -1,0 +1,129 @@
+---
+title: "Least squares, from line fitting to sensor fusion"
+description: "Gauss invented it to find a lost asteroid; today it fits lines to data, positions trains from radar ranges and fuses sensors of different quality. One equation, the normal equation, gives the best estimate and its uncertainty in a single step."
+pubDate: 2026-12-20
+topic: estimation
+level: intermediate
+inShort: "Least squares finds the model that best fits a set of noisy measurements, where best means that the sum of the squared differences between measured and predicted values is as small as possible. If the model is linear in its unknowns, the answer comes from a single formula, the normal equation, with no iteration. The same formula gives the uncertainty of the result, which shrinks as one over the square root of the number of measurements. When the measurements come from instruments of different quality, each is weighted by one over its variance: done right, adding a worse sensor still improves the estimate; done wrong, it spoils it."
+notebook: Observation_and_Estimation/04-Regression_Lines_and_Least_Squares.ipynb
+tags: [least-squares, regression, normal-equation, covariance, weighted-least-squares, sensor-fusion]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import lsFit from '../../assets/estimation/least-squares-fit.svg';
+import sensorFusion from '../../assets/estimation/sensor-fusion.svg';
+
+On 1 January 1801 Giuseppe Piazzi discovered Ceres, followed it for 41 nights, and lost it in the glare of the Sun. Astronomers had a handful of angles and no way to predict where it would reappear. A 24-year-old Carl Friedrich Gauss fitted an orbit to the observations with a method of his own, and Ceres turned up at the end of the year almost exactly where he said. The method was **least squares**, and it is still the backbone of orbit determination.
+
+## Fitting a line
+
+Start with something less celestial: the heights $h_i$ and weights $w_i$ of 257 people. We want a formula that predicts weight from height, and the simplest is a straight line,
+
+$$
+w_i = x_1 + x_2\,h_i + e_i ,
+$$
+
+where $x_1$ and $x_2$ are the unknowns and $e_i$ is the part of each weight the line does not explain. Written for all the people at once, this is a matrix equation:
+
+$$
+\underbrace{\begin{bmatrix} w_1 \\ w_2 \\ \vdots \\ w_m \end{bmatrix}}_{\mathbf y}
+=
+\underbrace{\begin{bmatrix} 1 & h_1 \\ 1 & h_2 \\ \vdots & \vdots \\ 1 & h_m \end{bmatrix}}_{\mathbf H}
+\underbrace{\begin{bmatrix} x_1 \\ x_2 \end{bmatrix}}_{\mathbf x}
++
+\underbrace{\begin{bmatrix} e_1 \\ e_2 \\ \vdots \\ e_m \end{bmatrix}}_{\mathbf e}.
+$$
+
+This shape, $\mathbf y = \mathbf H\mathbf x + \mathbf e$, is the same for every linear estimation problem. $\mathbf y$ holds the measurements, $\mathbf x$ the unknowns, called the **state**, and $\mathbf H$ says how the state maps to each measurement; its entries are the partial derivatives $\partial y_i/\partial x_j$, so it is often called the **sensitivity matrix**.
+
+## The cost, and its minimum
+
+Each choice of $x_1$ and $x_2$ is a different line and leaves different residuals. We rank the lines by a **cost function**, the sum of the squared residuals:
+
+$$
+J(\mathbf x) = \sum_{i=1}^{m} e_i^2 = (\mathbf y - \mathbf H\mathbf x)^\mathsf T(\mathbf y - \mathbf H\mathbf x).
+$$
+
+Squaring treats errors above and below the line alike, penalises large errors more than small ones, and above all makes the minimum easy to find. At the minimum the gradient of $J$ is zero, which gives $\mathbf H^\mathsf T\mathbf H\,\hat{\mathbf x} = \mathbf H^\mathsf T\mathbf y$, or
+
+$$
+\boxed{\;\hat{\mathbf x} = \left(\mathbf H^\mathsf T\mathbf H\right)^{-1}\mathbf H^\mathsf T\mathbf y\;}
+$$
+
+This is the **normal equation**. No iteration and no initial guess: one matrix formula gives the best line directly. If the errors are random with zero mean, the estimate is unbiased; if they are also independent and normal, it is the most likely one.
+
+<figure>
+  <Image src={lsFit} alt="Scatter of weight against height for 257 people with two least squares fits: a straight line with slope 0.520 kilograms per centimetre and a parabola that follows the curved data better; a few residuals are drawn as vertical red segments" />
+  <figcaption>The best straight line and the best parabola through the same data. The red segments are residuals: least squares makes the sum of their squares as small as possible.</figcaption>
+</figure>
+
+For these data the line is $w = 0.520\,h - 36.0$, with residuals of 4.9 kg RMS. The cloud is clearly curved, though, because children and adults do not share a single slope. Nothing stops us from fitting a parabola,
+
+$$
+w_i = x_1 + x_2 h_i + x_3 h_i^2 + e_i ,
+$$
+
+because "linear" refers to the unknowns, not to $h$: the parabola is still linear in $x_1$, $x_2$, $x_3$. $\mathbf H$ just gains a third column of $h_i^2$, the same normal equation applies, and the RMS residual drops to 3.8 kg.
+
+## A moving train
+
+Least squares is not only for static data. A train runs at constant speed along a straight track, and a radar at the origin measures its distance once a second for 16 seconds. The state is the train's initial position and velocity, $\mathbf x = [x_0,\ v]^\mathsf T$, and each range is
+
+$$
+y_i = x_0 + v\,t_i + e_i = \begin{bmatrix} 1 & t_i \end{bmatrix}\begin{bmatrix} x_0 \\ v \end{bmatrix} + e_i .
+$$
+
+The rows of $\mathbf H$ are $[1,\ t_i]$, and the normal equation gives $x_0 = 50.50$ m and $v = 3.97$ m/s. The time dependence lives entirely in $\mathbf H$, through the dynamics: this is the seed of orbit determination, where $\mathbf H$ is built from the [state transition matrix](../what-is-a-state-space/).
+
+The state can be estimated at any epoch, not only at $t = 0$: shift the time column to $t_i - t_\text{ref}$. At $t_\text{ref} = 8$ s, the position estimate is 82.27 m and the velocity is, of course, unchanged.
+
+## How sure are we?
+
+The normal equation also says how good the estimate is. If each measurement has independent errors with standard deviation $\sigma$, the **covariance** of the estimate is
+
+$$
+\mathbf P = \sigma^2\left(\mathbf H^\mathsf T\mathbf H\right)^{-1}.
+$$
+
+Its diagonal holds the variance of each estimated quantity, its off-diagonal terms their covariances, as in the [previous article](../normal-distribution/). Notice what $\mathbf P$ does *not* contain: the measurements themselves. It depends only on how many measurements there are, when they were taken and how noisy they are. That is why it can be computed before a mission flies, to decide how much tracking is needed.
+
+For the train, the residuals suggest $\sigma \approx 0.8$ m. Then $x_0$ is known to $\pm 0.38$ m and $v$ to $\pm 0.043$ m/s (1σ), with a correlation of −0.85: a slightly larger initial position fits the data almost as well with a slightly smaller speed. Estimated at the middle of the data span, $t = 8$ s, the position uncertainty halves to $\pm 0.20$ m and the correlation vanishes. Estimates are always best, and least tangled, in the middle of the data.
+
+As a rule of thumb, with $m$ measurements the uncertainty shrinks as $1/\sqrt m$: four times the data, half the error.
+
+## Weighted least squares
+
+Ordinary least squares trusts every measurement equally. When the measurements come from instruments of different quality, that is a mistake. The fix is a **weight matrix** $\mathbf W$, diagonal, with each measurement weighted by the inverse of its variance:
+
+$$
+W_{ii} = \frac{1}{\sigma_i^2}, \qquad
+\hat{\mathbf x} = \left(\mathbf H^\mathsf T\mathbf W\mathbf H\right)^{-1}\mathbf H^\mathsf T\mathbf W\,\mathbf y, \qquad
+\mathbf P = \left(\mathbf H^\mathsf T\mathbf W\mathbf H\right)^{-1}.
+$$
+
+A measurement twice as noisy counts a quarter as much. With a single measurement from each of two instruments, this reduces exactly to the [fusion of two normal distributions](../normal-distribution/).
+
+Here is the train again, now tracked for a minute by two radars: radar A with $\sigma = 1$ m and radar B with $\sigma = 5$ m, a hundred measurements each.
+
+<figure>
+  <Image src={sensorFusion} alt="Estimates of a train's initial position and velocity, with one-sigma error bars, from a precise radar alone, an imprecise radar alone, both combined with weights, and both combined without weights. The weighted combination has the smallest bars; the unweighted one is worse than the precise radar alone" />
+</figure>
+
+| data used | σ of $x_0$ (m) | σ of $v$ (m/s) |
+|---|---|---|
+| radar A alone | 0.181 | 0.0055 |
+| radar B alone | 0.978 | 0.0287 |
+| A + B, weighted by $1/\sigma^2$ | 0.178 | 0.0054 |
+| A + B, equal weights | 0.462 | 0.0141 |
+
+Weighted properly, even the poor radar improves the result a little. Mixed with equal weights, its noise drags the combination to more than twice the error of radar A alone. In **sensor fusion**, how you combine matters as much as what you combine.
+
+## Key takeaways
+
+- Every linear estimation problem has the form $\mathbf y = \mathbf H\mathbf x + \mathbf e$; $\mathbf H$ holds the sensitivities of the measurements to the state.
+- Least squares minimises the sum of squared residuals; the normal equation $\hat{\mathbf x} = (\mathbf H^\mathsf T\mathbf H)^{-1}\mathbf H^\mathsf T\mathbf y$ solves it in one step.
+- "Linear" means linear in the unknowns: polynomials fit with the same formula.
+- The covariance $\mathbf P = \sigma^2(\mathbf H^\mathsf T\mathbf H)^{-1}$ does not depend on the measured values and shrinks as $1/\sqrt m$.
+- With instruments of different quality, weight each measurement by $1/\sigma^2$; equal weights can make two sensors worse than one.
+- Nonlinear problems need iterations: that is the [next article](../nonlinear-least-squares/).

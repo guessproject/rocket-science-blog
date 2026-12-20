@@ -1,0 +1,125 @@
+---
+title: "Random walks and Gauss–Markov processes: errors that change in time"
+description: "Some errors are fresh at every measurement, others drift, and others linger for a while before fading. Three random processes, white noise, the random walk and the Gauss–Markov process, describe them all, and the difference between precision and accuracy tells us which errors averaging can remove."
+pubDate: 2026-12-20
+topic: estimation
+level: intermediate
+inShort: "A random process is a quantity that changes randomly over time. White noise is the simplest: every sample is new and unrelated to the last, and averaging removes it. A random walk adds up random steps, so its errors pile up and it drifts without limit. In between sits the Gauss–Markov process, which remembers its recent past and forgets it over a time constant τ: with a tiny τ it looks like white noise, with a huge one like a constant bias. Real instruments mix random noise, systematic biases and occasional outliers. Precision is about the random spread, accuracy about the bias, and only the first goes away by taking more measurements."
+notebook: Observation_and_Estimation/03-Stochastic_Processes.ipynb
+tags: [stochastic-processes, white-noise, random-walk, gauss-markov, bias, rmse]
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import processes from '../../assets/estimation/random-processes.svg';
+import gaussMarkovTau from '../../assets/estimation/gauss-markov-tau.svg';
+import precisionAccuracy from '../../assets/estimation/precision-accuracy.svg';
+
+The [previous article](../normal-distribution/) treated each measurement error as a draw from a bell curve, independent of all the others. Often that is true. But a gyroscope's drift, the pressure of sunlight on a spacecraft, the delay of a radio signal through the ionosphere: these errors change smoothly, and today's value says something about tomorrow's. To describe them we need **random processes**, also called stochastic processes: random quantities that evolve in time.
+
+## What is a random process?
+
+A random process is a family of random values indexed by time. Familiar examples are a share price, which moves unpredictably with news and trading; a pollen grain jostled by water molecules; the length of a queue at a counter. Processes are sorted by a few features:
+
+- **discrete or continuous time**: samples at fixed instants, or a value at every moment;
+- **discrete or continuous values**: a queue has whole numbers of people, a temperature can take any value;
+- **with or without memory**: whether the future depends only on the present, or on the past too.
+
+A process is **Markovian** if the future depends only on the present state, not on how it got there. A process is **Gaussian** if any set of its samples is jointly normally distributed; it is then described completely by its mean and its covariance. The processes used in estimation are usually both.
+
+## White noise
+
+The simplest process is **white noise**: a sequence of independent samples, each with zero mean and the same variance. Each sample is a fresh draw, with no memory at all; its autocorrelation is zero for any non-zero delay. The name comes from light: white noise has equal power at all frequencies, as white light has all colours.
+
+White noise is the random error of an ideal instrument, the hiss of thermal noise in every electronic circuit. It is also the easiest error to deal with, because it averages away: the mean of $N$ independent readings has a standard deviation $\sigma/\sqrt N$.
+
+## The random walk
+
+Now let each step *add* a random amount to the previous value:
+
+$$
+x_{k+1} = x_k + q_k .
+$$
+
+This is a **random walk**. It is Markovian, since the next value depends only on the current one, but it is anything but forgetful: every step is kept forever. With normally distributed steps of variance $\sigma_q^2\,\Delta t$ it becomes **Brownian motion**, or the Wiener process, the model Einstein used for the pollen grain.
+
+The striking property is that its spread grows without limit. After $k$ steps the variance is the sum of $k$ step variances, so
+
+$$
+\sigma_x(t) = \sigma_q\sqrt{t} .
+$$
+
+The walk does not wander back to zero; it drifts. This is how the error of dead reckoning behaves, or the angle reported by a gyroscope integrated over time: small errors pile up.
+
+## The Gauss–Markov process
+
+Between the total amnesia of white noise and the perfect memory of a random walk sits the **first-order Gauss–Markov process**, also called exponentially correlated noise:
+
+$$
+x_{k+1} = x_k\, e^{-\Delta t/\tau} + q_k\sqrt{1 - e^{-2\Delta t/\tau}}, \qquad q_k \sim \mathcal N(0, \sigma^2).
+$$
+
+The first term fades the current value; the second adds just enough new noise to keep the overall standard deviation at $\sigma$. The **time constant** $\tau$ sets how long the process remembers: without new noise, after a time $\tau$ a value has shrunk to $1/e \approx 37\%$ of itself, and the correlation between two samples $\Delta t$ apart is $e^{-\Delta t/\tau}$.
+
+<figure>
+  <Image src={processes} alt="Three time series generated from the same random numbers: white noise jumps independently around zero; a Gauss-Markov process with a one-second time constant wanders smoothly but stays near zero; a random walk drifts away and keeps the errors it accumulates" />
+  <figcaption>The same random numbers, used in three ways. White noise forgets at once; the Gauss–Markov process remembers for about a second and stays near zero; the random walk keeps every step and drifts.</figcaption>
+</figure>
+
+The time constant is a dial between the two extremes:
+
+<figure>
+  <Image src={gaussMarkovTau} alt="Three Gauss-Markov processes with the same standard deviation and time constants of 0.05, 1 and 20 seconds: the first looks like white noise, the second wanders smoothly, the third drifts slowly like a near-constant bias" />
+</figure>
+
+- A very small $\tau$ makes every sample independent: white noise.
+- A very large $\tau$ makes the value nearly constant over the time we look: a bias that changes slowly.
+
+This flexibility is why Gauss–Markov processes are everywhere in orbit determination. A force we cannot model well, such as atmospheric drag on a day of high solar activity, can be given a correction term that follows a Gauss–Markov process. The filter then estimates the correction from the data, and when the measurements stop, the time constant decides how long the last correction is still trusted before it fades back to zero.
+
+## Errors in a real instrument
+
+A measuring device is never perfect, and its errors fall into three families:
+
+- **Random errors**: unpredictable, described by a random process, zero on average. White noise is the basic case.
+- **Systematic errors**, or biases: deterministic offsets affecting all or some of the measurements, such as a clock that runs fast or a misaligned antenna. They may be constant or change slowly.
+- **Outliers**: occasional gross mistakes in single measurements, also called blunders.
+
+The first two are described by different numbers, and that is the difference between precision and accuracy.
+
+<figure>
+  <Image src={precisionAccuracy} alt="Four targets with twelve shots each: tight and centred (accurate and precise), tight but off-centre (precise, not accurate), scattered around the centre (accurate, not precise), scattered and off-centre (neither)" />
+</figure>
+
+**Precision** is how close repeated measurements are to *each other*, and is measured by the standard deviation. **Accuracy** is how close they are to the *truth*, and is spoiled by bias. An instrument can be beautifully precise and badly inaccurate. Averaging more readings improves precision, but it never removes a bias: a thermometer that reads 2 °C high still reads 2 °C high after a million readings.
+
+## Residuals, σ and RMS error
+
+When a model predicts each measurement, the differences
+
+$$
+r_i = y_i - \hat y_i
+$$
+
+are the **residuals**. Two numbers summarise them. The standard deviation measures their spread around their own mean. The **root mean square error**
+
+$$
+\mathrm{RMSE} = \sqrt{\frac{1}{m}\sum_{i=1}^{m}(y_i - \hat y_i)^2}
+$$
+
+measures their size around zero. The two are linked by
+
+$$
+\mathrm{RMSE}^2 = \sigma^2 + \text{bias}^2,
+$$
+
+so they agree only when there is no bias. A residual RMS much larger than the known noise of the instrument is a sign that something systematic, in the instrument or in the model, has not been accounted for. Looking at residuals is the first thing an orbit analyst does.
+
+## Key takeaways
+
+- A random process is a random quantity evolving in time; the ones used in estimation are usually Gaussian and Markovian.
+- White noise has no memory and averages away as $1/\sqrt N$.
+- A random walk keeps every step; its spread grows as $\sqrt t$ without limit.
+- A Gauss–Markov process remembers over a time constant τ, from white noise (τ → 0) to a near-constant bias (τ → ∞); it is the standard way to model slowly varying errors and forces.
+- Precision is about random spread, accuracy about bias; more data improves the first, never the second.
+- $\mathrm{RMSE}^2 = \sigma^2 + \text{bias}^2$: residuals larger than the instrument noise point to an unmodelled effect.

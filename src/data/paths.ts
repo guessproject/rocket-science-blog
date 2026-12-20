@@ -30,11 +30,25 @@ export const PATHS = [
     steps: [
       { slug: 'why-satellites-dont-fall', title: 'Why doesn\'t a satellite fall?' },
       { slug: 'what-is-a-state-space', title: 'What is a state space? Linear systems, nonlinear systems and the state transition matrix' },
-      { slug: 'normal-distribution', title: 'The uncertainty of a measurement: the normal distribution' },
-      { slug: 'least-squares', title: 'Least squares, from line fitting to weighted least squares' },
+      { slug: 'normal-distribution', title: 'Mean, variance and the normal distribution: describing a measurement error' },
+      { slug: 'least-squares', title: 'Least squares, from line fitting to sensor fusion' },
       { slug: 'kalman-filter-step-by-step', title: 'The Kalman filter, step by step' },
       { slug: 'batch-least-squares-od', title: 'Batch least squares for an orbit' },
       { slug: 'sequential-od-ekf', title: 'Sequential orbit determination with the EKF' },
+    ],
+  },
+  {
+    id: 'taming-uncertainty',
+    title: 'Taming uncertainty: from the bell curve to the Kalman filter',
+    blurb: 'The estimation toolkit in order: describe errors, fit models by least squares, then estimate in real time with Kalman filters.',
+    steps: [
+      { slug: 'the-estimation-problem', title: 'The estimation problem: from noisy measurements back to what caused them' },
+      { slug: 'normal-distribution', title: 'Mean, variance and the normal distribution: describing a measurement error' },
+      { slug: 'random-processes', title: 'Random walks and Gauss–Markov processes: errors that change in time' },
+      { slug: 'least-squares', title: 'Least squares, from line fitting to sensor fusion' },
+      { slug: 'nonlinear-least-squares', title: 'Least squares for nonlinear systems: guess, linearise, correct, repeat' },
+      { slug: 'kalman-filter-step-by-step', title: 'The Kalman filter, step by step' },
+      { slug: 'extended-kalman-filter', title: 'The extended Kalman filter: tracking a ship by radar' },
     ],
   },
 ];
