@@ -1,0 +1,120 @@
+---
+// Homepage proposal C: "Syllabus". The site presented as a course: a few key
+// numbers, then the four topics side by side with their full reading list,
+// then the learning paths and the latest articles.
+import Base from '../../layouts/Base.astro';
+import { TOPICS, LEVELS } from '../../data/topics';
+import { PATHS } from '../../data/paths';
+import { GLOSSARY } from '../../data/glossary';
+import { SITE_DESCRIPTION } from '../../data/site';
+import { publishedArticles, byReadingOrder } from '../../data/articles';
+import { url } from '../../data/url';
+
+const all = await publishedArticles();
+const latestIds = new Set(all.slice(0, 5).map((e) => e.id));
+const topics = TOPICS.map((t) => ({ ...t, list: byReadingOrder(all.filter((e) => e.data.topic === t.id)) }));
+const stats = [
+  { n: all.length, label: 'articles' },
+  { n: TOPICS.length, label: 'topics' },
+  { n: PATHS.length, label: 'learning paths' },
+  { n: GLOSSARY.length, label: 'glossary terms' },
+];
+// Short title for the syllabus: the part before the first colon or question mark.
+const short = (title: string) => {
+  const m = title.match(/^(.+?)([:?])\s/);
+  return m ? m[1] + (m[2] === '?' ? '?' : '') : title;
+};
+---
+<Base>
+  <section class="sy-hero">
+    <h1>Orbits, uncertainty and the maths in between</h1>
+    <p>{SITE_DESCRIPTION}</p>
+    <ul class="sy-stats">
+      {stats.map((s) => <li><strong>{s.n}</strong><span>{s.label}</span></li>)}
+    </ul>
+  </section>
+
+  <div class="sy-head">
+    <h2>The syllabus</h2>
+    <p class="sy-legend">
+      {Object.values(LEVELS).map((l) => <span>{l.dot} {l.label}</span>)}
+      <span><em class="sy-new">new</em> latest</span>
+    </p>
+  </div>
+  <div class="sy-cols">
+    {topics.map((t, i) => (
+      <section class="sy-col">
+        <p class="sy-num">Part {i + 1}</p>
+        <h3><a href={url(`topics/${t.id}/`)}>{t.title}</a></h3>
+        <p class="sy-blurb">{t.blurb}</p>
+        <ol>
+          {t.list.map((e) => (
+            <li>
+              <span class="sy-dot" title={LEVELS[e.data.level].label}>{LEVELS[e.data.level].dot}</span>
+              <a href={url(`articles/${e.id}/`)} title={e.data.title}>{short(e.data.title)}</a>
+              {latestIds.has(e.id) && <em class="sy-new">new</em>}
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+
+  <h2>Not sure where to start?</h2>
+  <ol class="sy-paths">
+    {PATHS.map((p) => (
+      <li>
+        <a href={url(`paths/#${p.id}`)}>{p.title}</a>
+        <span class="meta">{p.steps.length} steps</span>
+        <p>{p.blurb}</p>
+      </li>
+    ))}
+  </ol>
+
+  <p class="sy-foot">Notation in one place: the <a href={url('glossary/')}>glossary</a>. The person behind the site: <a href={url('about/')}>about</a>.</p>
+</Base>
+
+<style>
+  .sy-hero { text-align: center; padding: 1.5rem 0 1.8rem; border-bottom: 1px solid var(--border); }
+  .sy-hero h1 { font-size: 2.5rem; margin: 0 0 .5rem; }
+  .sy-hero > p { color: var(--muted); max-width: var(--maxw); margin: 0 auto; font-size: 1.08rem; }
+  .sy-stats { list-style: none; padding: 0; margin: 1.6rem auto 0; display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem 3rem; font-family: var(--font-ui); }
+  .sy-stats li { display: flex; flex-direction: column; align-items: center; }
+  .sy-stats strong { font-size: 2rem; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .sy-stats span { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+  .sy-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; margin-top: 2.5rem; }
+  .sy-head h2 { margin: 0; }
+  .sy-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0; font-family: var(--font-ui); font-size: .78rem; color: var(--muted); }
+
+  .sy-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; margin-top: 1rem; }
+  .sy-col { border-top: 3px solid var(--text); padding-top: .8rem; }
+  .sy-num { font-family: var(--font-ui); text-transform: uppercase; letter-spacing: .1em; font-size: .7rem; color: var(--accent-2); margin: 0; }
+  .sy-col h3 { margin: .2rem 0 .4rem; font-size: 1.2rem; }
+  .sy-col h3 a { color: var(--text); }
+  .sy-blurb { color: var(--muted); font-size: .85rem; line-height: 1.5; margin: 0 0 .8rem; }
+  .sy-col ol { padding: 0; margin: 0; list-style: none; counter-reset: sy; font-size: .9rem; }
+  .sy-col li { counter-increment: sy; display: grid; grid-template-columns: 1.6rem 1rem 1fr; gap: .3rem; align-items: baseline; padding: .4rem 0; border-top: 1px solid var(--border); line-height: 1.35; }
+  .sy-col li::before { content: counter(sy, decimal-leading-zero); font-family: var(--font-ui); font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sy-col li a { color: var(--text); grid-column: 3; }
+  .sy-col li a:hover { color: var(--accent); }
+  .sy-dot { font-size: .55rem; }
+  .sy-new { grid-column: 3; font-style: normal; font-family: var(--font-ui); font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-2); border: 1px solid currentColor; border-radius: 3px; padding: 0 .3rem; justify-self: start; }
+  .sy-legend .sy-new { margin-right: .2rem; }
+
+  .sy-paths { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; }
+  .sy-paths li { background: var(--card); padding: .9rem 1.1rem; border: 1px solid var(--border); }
+  .sy-paths li > a { font-weight: 600; display: block; }
+  .sy-paths p { margin: .3rem 0 0; color: var(--muted); font-size: .9rem; }
+  .sy-foot { text-align: center; margin-top: 2.5rem; font-family: var(--font-ui); font-size: .9rem; color: var(--muted); }
+
+  :global([data-theme='light']) .sy-hero h1 { font-style: italic; font-weight: 600; }
+  :global([data-theme='light']) .sy-paths li { border: none; border-left: 3px solid var(--accent-2); box-shadow: 0 1px 3px #0000000d; }
+  :global([data-theme='dark']) .sy-hero h1 { background: linear-gradient(90deg, #fff, #8be9fd); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  :global([data-theme='dark']) .sy-col { border-top: 2px solid var(--accent); background: linear-gradient(180deg, #0f173080, transparent 40%); padding: .8rem .7rem 0; border-radius: 4px 4px 0 0; }
+  :global([data-theme='dark']) .sy-col li a { font-family: var(--font-ui); }
+  :global([data-theme='dark']) .sy-paths li { border-radius: 10px; background: linear-gradient(160deg, #111b3a, #0b1228); }
+
+  @media (max-width: 62rem) { .sy-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 36rem) { .sy-cols { grid-template-columns: 1fr; } .sy-hero h1 { font-size: 2rem; } }
+</style>
