@@ -5,7 +5,7 @@ import { TOPICS } from '../data/topics';
 import { url } from '../data/url';
 import { NOTEBOOKS_REPO } from '../data/site';
 
-const { entry, headings = [] } = Astro.props;
+const { entry, headings = [], prev, next } = Astro.props;
 const toc = headings.filter((h: { depth: number }) => h.depth === 2);
 const d = entry.data;
 const topic = TOPICS.find((t) => t.id === d.topic)!;
@@ -33,6 +33,20 @@ const fmt = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', m
         <strong>Go deeper with code</strong>
         <p>The full derivation and runnable Python examples are in the companion notebook: <a href={`${NOTEBOOKS_REPO}/blob/main/${d.notebook}`}>{d.notebook.split('/').pop()!.replace('.ipynb', '').replace(/_/g, ' ')}</a>.</p>
       </aside>
+    )}
+    {(prev || next) && (
+      <nav class="article-nav" aria-label={`More in ${topic.title}`}>
+        {prev ? (
+          <a class="prev" href={url(`articles/${prev.id}/`)} rel="prev">
+            <span class="dir">← Previous</span><span class="title">{prev.title}</span>
+          </a>
+        ) : <span />}
+        {next && (
+          <a class="next" href={url(`articles/${next.id}/`)} rel="next">
+            <span class="dir">Next →</span><span class="title">{next.title}</span>
+          </a>
+        )}
+      </nav>
     )}
   </article>
   </div>
