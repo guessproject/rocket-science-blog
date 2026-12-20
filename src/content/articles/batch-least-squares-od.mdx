@@ -11,6 +11,7 @@ draft: false
 ---
 
 import { Image } from 'astro:assets';
+import residualConcept from '../../assets/od/residual-concept.svg';
 import residuals from '../../assets/od/batch-od-residuals.svg';
 import covariance from '../../assets/od/batch-od-covariance.svg';
 
@@ -65,7 +66,12 @@ $$
 \mathbf r_k = \mathbf y_k - \mathbf h(\mathbf x_k).
 $$
 
-If the orbit were perfect, the residuals would be pure measurement noise. If it is not, they show a pattern, and the pattern holds the information needed to fix it.
+<figure>
+  <Image src={residualConcept} alt="Left: a station measures the range to the satellite on its true, unknown orbit, while the current estimate of the orbit predicts a different range; the residual is the measured minus the predicted value. Right: over one pass, measurements are dots and the prediction is a curve; the residuals are the vertical gaps between them, all of the same sign and following a trend, the signature of an orbit that needs correcting" />
+  <figcaption>Schematic. Left: at one instant, the station measures the distance to where the satellite really is, while the estimated orbit puts it somewhere else and predicts a different distance; the residual is the gap between the two. Right: over a pass there is one residual per measurement.</figcaption>
+</figure>
+
+If the orbit were perfect, the residuals would be pure measurement noise. If it is not, they show a pattern, and the pattern holds the information needed to fix it. In the sketch the residuals are all positive and grow towards the end of the pass: the estimated orbit is consistently too close to the station, and increasingly so. Random scatter around zero, with no trend, is what a correct orbit leaves behind.
 
 To link a residual back to the initial state, chain the two Jacobians: the measurement matrix $\tilde{\mathbf H}_k = \partial\mathbf h/\partial\mathbf x$ at $t_k$, times the STM from $t_0$ to $t_k$,
 

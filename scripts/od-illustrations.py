@@ -252,6 +252,45 @@ def nice(v):
         if m <= c: return c*e
 
 
+# Figure: what a residual is (schematic). Left: geometry at one instant; right: one pass, measured vs predicted.
+W_, H_ = 720, 430
+b = text(W_/2, 28, 'What is a residual? Measured minus predicted', 15, FG, weight='600')
+# Left panel: the station, the true and the estimated orbit arcs, and the two ranges.
+st = (70, 340)
+b += line((30, 352), (330, 352), MUTED, 1) + text(330, 368, 'Earth surface', 10.5, MUTED, 'end')
+b += f'<path d="M 30,150 Q 190,40 340,120" fill="none" stroke="{FG}" stroke-width="1.6" stroke-dasharray="5 4" stroke-opacity="0.7"/>'
+b += f'<path d="M 30,215 Q 190,115 340,190" fill="none" stroke="{S2}" stroke-width="2"/>'
+b += text(110, 72, 'true orbit (unknown)', 11, FG, 'start') + text(338, 212, 'estimated orbit', 11, S2, 'end')
+def qb(p0, c, p2, u): return ((1-u)**2*p0[0] + 2*u*(1-u)*c[0] + u*u*p2[0], (1-u)**2*p0[1] + 2*u*(1-u)*c[1] + u*u*p2[1])
+tru = qb((30, 150), (190, 40), (340, 120), 0.6); est = qb((30, 215), (190, 115), (340, 190), 0.66)
+b += dot(*st, FG, 5) + text(st[0] - 10, st[1] + 4, 'station', 11, MUTED, 'end')
+b += line(st, tru, S1, 2) + dot(*tru, S1, 5)
+b += line(st, est, S2, 2, ' stroke-dasharray="6 4"') + dot(*est, S2, 5)
+dpred = math.hypot(est[0] - st[0], est[1] - st[1]); dtrue = math.hypot(tru[0] - st[0], tru[1] - st[1])
+ut = ((tru[0] - st[0])/dtrue, (tru[1] - st[1])/dtrue); a_e = math.atan2(est[1] - st[1], est[0] - st[0]); a_t = math.atan2(ut[1], ut[0])
+arc = [(st[0] + dpred*math.cos(a), st[1] + dpred*math.sin(a)) for a in np.linspace(a_e, a_t, 20)]
+b += poly(arc, S2, 1.2, ' stroke-dasharray="2 3"')
+pm = (st[0] + dpred*ut[0], st[1] + dpred*ut[1])
+b += line(pm, tru, ACC, 5, ' stroke-linecap="round"')
+b += text((pm[0] + tru[0])/2 - 10, (pm[1] + tru[1])/2 + 4, 'r', 14, ACC, 'end', '700', italic=True)
+b += text(100, 190, 'measured', 11.5, S1, 'start') + text(100, 205, 'range  y', 11.5, S1, 'start', italic=True)
+b += text(200, 268, 'predicted range', 11.5, S2, 'start') + text(200, 283, 'h(x̂)', 11.5, S2, 'start', italic=True)
+b += text(180, 405, 'residual  r = y − h(x̂)', 13, ACC, weight='600')
+# Right panel: one pass, measurements (dots) and prediction (curve), residuals as segments.
+ax = Axes(430, 70, 260, 230, (0, 10), (0, 10))
+b += ax.frame([], [], xlabel='Time during one pass', ylabel='Range')
+tt = np.linspace(0.6, 9.4, 12); rng_ = np.random.default_rng(3)
+def tr(t): return 3.2 + 0.075*(t - 5)**2*1.6
+def pr(t): return tr(t) - 0.9 - 0.12*(t - 5)
+ys = tr(tt) + 0.18*rng_.standard_normal(len(tt))
+tc = np.linspace(0.3, 9.7, 100)
+b += poly([ax.P(a, pr(a)) for a in tc], S2, 2)
+for a, y in zip(tt, ys):
+    b += line(ax.P(a, y), ax.P(a, pr(a)), ACC, 1.8) + dot(*ax.P(a, y), S1, 4)
+b += legend(440, 365, [('measurements y', S1, 'dot'), ('prediction h(x̂)', S2, 'line'), ('residuals', ACC, 'line')], 11)
+b += text(560, 58, 'One pass: a residual at every measurement', 12, FG, weight='600')
+svg('residual-concept.svg', W_, H_, b, 'Left: a station measures the range to the satellite on its true, unknown orbit, while the current estimate of the orbit predicts a different range; the residual is the measured minus the predicted value. Right: over one pass, measurements are dots and the prediction is a curve; the residuals are the vertical gaps between them, all of the same sign and following a trend, the signature of an orbit that needs correcting')
+
 # Figure: residuals at the first, second and last iteration.
 W_, H_ = 720, 560
 b = text(W_/2, 28, 'Batch least squares: range residuals, iteration by iteration', 15, FG, weight='600')
