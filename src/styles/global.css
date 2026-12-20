@@ -156,3 +156,7 @@ th, td { border: 1px solid var(--border); padding: .4rem .7rem; }
 .article figure.gallery img { border-radius: 4px; box-shadow: 0 1px 4px #0000002a; height: auto; }
 .article figure.gallery span { font-family: var(--font-ui); color: var(--muted); font-size: .8rem; line-height: 1.3; }
 .article figure.gallery.portraits img { height: 200px; width: auto; }
+
+/* Dark theme: bold words in light blue, like the navigation links */
+[data-theme='dark'] main :is(strong, b) { color: var(--accent); }
+[data-theme='dark'] .toc strong { color: var(--muted); }
