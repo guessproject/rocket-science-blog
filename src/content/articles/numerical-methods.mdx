@@ -12,6 +12,7 @@ draft: false
 
 import { Image } from 'astro:assets';
 import rootFinding from '../../assets/dynamics/root-finding.svg';
+import newtonTangents from '../../assets/dynamics/newton-tangents.svg';
 import eulerRk4 from '../../assets/dynamics/euler-rk4.svg';
 import rk45Steps from '../../assets/dynamics/rk45-steps.svg';
 
@@ -34,6 +35,11 @@ It never fails, but it is slow: about 40 steps for twelve correct digits.
 $$
 x_{k+1} = x_k - \frac{f(x_k)}{f'(x_k)}.
 $$
+
+<figure>
+  <Image src={newtonTangents} alt="Geometric picture of Newton's method on f(x) = x cubed minus 2x minus 5: from x0 = 3 the tangent to the curve crosses the axis at x1 = 2.36, the tangent there gives x2 = 2.127, already close to the root at 2.0946" />
+  <figcaption>Each step draws the tangent at the current guess and moves to where it meets the axis. Because a smooth curve looks more and more like its tangent as we zoom in, the jumps get better and better.</figcaption>
+</figure>
 
 Near the root the error is roughly squared at every step, $e_{k+1} \approx C e_k^2$, so the number of correct digits doubles.
 

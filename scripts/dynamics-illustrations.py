@@ -119,6 +119,44 @@ b += text(W/2, H - 14, 'Bisection on [2, 4], secant from 2 and 3, Newton from 2.
 svg('root-finding.svg', W, H, b, f'Log-scale plot of the error of three root-finding methods on x cubed minus 2x minus 5: bisection shrinks the error by half each step and needs about 50 steps for full precision, the secant method converges in {len(es)} steps and Newton in {len(en)}')
 print('newton steps', len(en), 'secant', len(es), [f'{e:.1e}' for e in en])
 
+# --- Newton's method, geometric picture: follow the tangent down to the axis ---
+W, H = 640, 430
+ax = Axes(70, 60, 530, 290, (1.6, 3.2), (-6, 20))
+b = text(W/2, 28, 'Newton’s method: follow the tangent to the axis', 14, FG, weight='600')
+b += ax.frame([1.6, 2.0, 2.4, 2.8, 3.2], [-5, 0, 5, 10, 15, 20], xfmt=lambda v: f'{v:.1f}', yfmt=lambda v: f'{v:g}', xlabel='x', ylabel='f(x)')
+b += line(ax.P(1.6, 0), ax.P(3.2, 0), MUTED, 1.2)
+b += ax.clip('nc') + '<g clip-path="url(#nc)">'
+xs = np.linspace(1.6, 3.2, 200)
+b += poly([ax.P(x, f(x)) for x in xs], S1, 2.6)
+xk = [3.0]
+for _ in range(3): xk.append(xk[-1] - f(xk[-1])/df(xk[-1]))
+for k in range(2):
+    x0, x1 = xk[k], xk[k + 1]
+    # tangent line, extended a little beyond both ends
+    xa, xb = x1 - 0.12, x0 + 0.08
+    t = lambda x: f(x0) + df(x0)*(x - x0)
+    b += line(ax.P(xa, t(xa)), ax.P(xb, t(xb)), SUN, 1.6, ' stroke-dasharray="6 4"' if k else '')
+    b += line(ax.P(x0, 0), ax.P(x0, f(x0)), MUTED, 1, ' stroke-dasharray="2 3"')
+    b += line(ax.P(x1, 0), ax.P(x1, f(x1)), MUTED, 1, ' stroke-dasharray="2 3"')
+b += '</g>'
+for k, x in enumerate(xk[:3]):
+    px, py = ax.P(x, f(x))
+    b += f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{SUN}"/>'
+    b += f'<circle cx="{px:.1f}" cy="{ax.Y(0):.1f}" r="3" fill="{FG}"/>'
+    b += text(px + (0 if k < 2 else -10), ax.Y(0) + 20, f'x{"₀₁₂"[k]}', 13, FG, 'middle', '600')
+rx = ax.X(ROOT)
+b += f'<circle cx="{rx:.1f}" cy="{ax.Y(0):.1f}" r="4.5" fill="none" stroke="{S3}" stroke-width="2"/>'
+b += text(rx - 16, ax.Y(0) - 12, 'x*', 13, S3, 'middle', '600')
+px, py = ax.P(xk[0], f(xk[0]))
+b += text(px - 10, py - 4, f'(x₀, f(x₀))', 11.5, SUN, 'end')
+b += text(ax.X(2.66), ax.Y(5.0), 'tangent at x₀', 11.5, SUN, 'start', '600')
+b += text(ax.X(2.03), ax.Y(-3.0), 'tangent at x₁', 11.5, SUN, 'end', '600')
+b += text(ax.X(1.66), ax.Y(16.5), 'f(x) = x³ − 2x − 5', 12.5, S1, 'start', '600')
+b += text(ax.X(1.66), ax.Y(13.6), 'x₁ = x₀ − f(x₀) / f′(x₀)', 12, FG, 'start')
+b += text(W/2, H - 14, f'From x₀ = 3: x₁ = {xk[1]:.3f}, x₂ = {xk[2]:.3f}, x₃ = {xk[3]:.4f}; the root is x* = 2.0946.', 11, MUTED)
+svg('newton-tangents.svg', W, H, b, f'Geometric picture of Newton\'s method on f(x) = x cubed minus 2x minus 5: from x0 = 3 the tangent to the curve crosses the axis at x1 = {xk[1]:.2f}, the next tangent gives x2 = {xk[2]:.3f}, and the iterates close in on the root at 2.0946')
+print('newton tangents', xk)
+
 # --- Euler vs RK4 on a circular orbit ---
 R0 = 7000.0; V0 = math.sqrt(MU/R0); T0 = 2*math.pi*math.sqrt(R0**3/MU)
 def fo(t, s):
