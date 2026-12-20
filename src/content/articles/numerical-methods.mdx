@@ -15,6 +15,7 @@ import rootFinding from '../../assets/dynamics/root-finding.svg';
 import bisectionSteps from '../../assets/dynamics/bisection-steps.svg';
 import secantSteps from '../../assets/dynamics/secant-steps.svg';
 import newtonTangents from '../../assets/dynamics/newton-tangents.svg';
+import orbitRoot from '../../assets/dynamics/orbit-root.svg';
 import eulerRk4 from '../../assets/dynamics/euler-rk4.svg';
 import rk45Steps from '../../assets/dynamics/rk45-steps.svg';
 
@@ -87,6 +88,11 @@ Which $\Delta V$ gives a chosen $a$? That is a root of $f(\Delta V) = a(\Delta V
 
 - For $a = 10\,000$ km, Newton from $\Delta V_0 = 0.5$ km/s converges to **1.0992 km/s** in a few steps.
 - For $a = 42\,164$ km, an apogee at geostationary height, the answer is **2.6996 km/s**. But Newton from 0.5 km/s fails: the iterates jump to 13.7, then 305, then millions of km/s. The function has a singularity at $\Delta V = 3.15$ km/s, where the orbit becomes a parabola and $a$ goes to infinity. The tangent line from a poor starting point overshoots past it. Starting from 2.3 km/s instead, Newton converges in a handful of steps.
+
+<figure>
+  <Image src={orbitRoot} alt="Semi-major axis after a prograde burn as a function of the burn size, for a circular orbit at 6900 km. Newton started at 2.3 km/s follows the tangents to the solution 2.6996 km/s that puts the apogee at geostationary height; started at 0.5 km/s, the first tangent is almost flat and overshoots past the escape singularity at 3.15 km/s to 13.7 km/s" />
+  <figcaption>At 0.5 km/s the curve is almost flat, so its tangent reaches the target height only far to the right, beyond the singularity. From 2.3 km/s the first jump lands close to the singularity, but on the right side of it, and the next tangents walk down to the solution.</figcaption>
+</figure>
 
 That is the practical rule: Newton is fast but needs a good first guess. A common recipe is a few safe bisection steps first, then Newton to finish.
 

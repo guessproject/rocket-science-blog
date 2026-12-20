@@ -234,6 +234,62 @@ b += text(W/2, H - 14, f'From x₀ = 3 and x₁ = 2.5: x₂ = {xs_[2]:.3f}, x₃
 svg('secant-steps.svg', W, H, b, f'Geometric picture of the secant method on f(x) = x cubed minus 2x minus 5: the line through the points at x0 = 3 and x1 = 2.5 crosses the axis at x2 = {xs_[2]:.3f}, the line through x1 and x2 gives x3 = {xs_[3]:.3f}, closing in on the root at 2.0946')
 print('secant', xs_)
 
+# --- Orbit-design root finding: Newton on a(dV) = a_target, good and bad starts ---
+R0, V0 = 6900.0, 7.6
+sma = lambda dv: 1/(2/R0 - (V0 + dv)**2/MU)
+dsma = lambda dv: sma(dv)**2*2*(V0 + dv)/MU
+AT = 42164.0
+DVS = math.sqrt(2*MU/R0) - V0            # parabolic: a -> infinity
+def newton_dv(x, n):
+    out = [x]
+    for _ in range(n): x = x - (sma(x) - AT)/dsma(x); out.append(x)
+    return out
+good, bad = newton_dv(2.3, 10), newton_dv(0.5, 3)
+W, H = 660, 450
+ax = Axes(80, 60, 540, 300, (0, 4.5), (-40, 100))
+K = 1e-3
+b = text(W/2, 28, 'Which burn puts the apogee at geostationary height?', 14, FG, weight='600')
+b += ax.frame([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5], [-40, -20, 0, 20, 40, 60, 80, 100], xfmt=lambda v: f'{v:g}', yfmt=lambda v: f'{v:g}', xlabel='ΔV (km/s)', ylabel='semi-major axis a (thousand km)')
+b += ax.clip('oc') + '<g clip-path="url(#oc)">'
+b += f'<rect x="{ax.X(DVS):.1f}" y="{ax.y0}" width="{ax.x0 + ax.w - ax.X(DVS):.1f}" height="{ax.h}" fill="{RED}" fill-opacity="0.07"/>'
+b += line(ax.P(0, 0), ax.P(4.5, 0), MUTED, 1)
+b += line(ax.P(0, AT*K), ax.P(4.5, AT*K), SUN, 1.2, ' stroke-dasharray="6 4"')
+b += line(ax.P(DVS, -40), ax.P(DVS, 100), RED, 1.2, ' stroke-dasharray="3 3"')
+xa = np.linspace(0, DVS - 1e-4, 400); xb = np.linspace(DVS + 1e-4, 4.5, 200)
+clipy = lambda y: max(min(y, 140), -80)
+b += poly([ax.P(x, clipy(sma(x)*K)) for x in xa], S1, 2.6) + poly([ax.P(x, clipy(sma(x)*K)) for x in xb], S1, 2.6)
+# bad start: one tangent, flying off to the right
+x0 = bad[0]; t = lambda x: (sma(x0) + dsma(x0)*(x - x0))*K
+b += line(ax.P(x0, t(x0)), ax.P(4.5, t(4.5)), RED, 1.8, ' marker-end="url(#aR)"')
+# good start: tangent steps
+for k in range(6):
+    x0, x1 = good[k], good[k + 1]
+    t = lambda x: (sma(x0) + dsma(x0)*(x - x0))*K
+    b += line(ax.P(x0, sma(x0)*K), ax.P(x1, AT*K), S3, 1.8)
+    b += line(ax.P(x1, AT*K), ax.P(x1, sma(x1)*K), MUTED, 1, ' stroke-dasharray="2 3"')
+b += '</g>'
+px, py = ax.P(bad[0], sma(bad[0])*K)
+b += f'<circle cx="{px:.1f}" cy="{py:.1f}" r="5" fill="{RED}"/>'
+b += text(px + 4, py + 24, 'start at 0.5 km/s', 11.5, RED, 'start', '600')
+b += text(ax.X(4.45), ax.Y(10), f'next guess {bad[1]:.1f} km/s,', 11.5, RED, 'end', '600')
+b += text(ax.X(4.45), ax.Y(10) + 15, f'then {bad[2]:.0f} km/s…', 11.5, RED, 'end', '600')
+for k in range(7):
+    if sma(good[k])*K > 100: continue
+    px, py = ax.P(good[k], sma(good[k])*K)
+    b += f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{S3}"/>'
+px, py = ax.P(good[0], sma(good[0])*K)
+b += text(px - 8, py + 4, 'start at 2.3 km/s', 11.5, S3, 'end', '600')
+b += f'<circle cx="{ax.X(good[-1]):.1f}" cy="{ax.Y(AT*K):.1f}" r="7" fill="none" stroke="{FG}" stroke-width="1.5"/>'
+b += text(ax.X(good[-1]) - 10, ax.Y(AT*K) - 30, f'solution: ΔV = {good[-1]:.4f} km/s', 12, S3, 'end', '600')
+b += text(ax.X(0.08), ax.Y(AT*K) - 8, 'target: a = 42 164 km', 11.5, SUN, 'start', '600')
+b += text(ax.X(DVS) + 8, ax.Y(92), 'escape:', 11.5, RED, 'start', '600')
+b += text(ax.X(DVS) + 8, ax.Y(92) + 15, 'a → ∞ at', 11.5, RED, 'start')
+b += text(ax.X(DVS) + 8, ax.Y(92) + 30, f'{DVS:.2f} km/s', 11.5, RED, 'start')
+b += text(ax.X(3.85), ax.Y(-28), 'hyperbola, a &lt; 0', 11.5, MUTED, 'middle')
+b += text(W/2, H - 14, 'Circular orbit at r₀ = 6 900 km with V₀ = 7.6 km/s, prograde burn ΔV. Newton solves a(ΔV) − 42 164 km = 0.', 11, MUTED)
+svg('orbit-root.svg', W, H, b, f'Semi-major axis after a prograde burn as a function of the burn size, for a circular orbit at 6900 km. Newton started at 2.3 km/s follows the tangents to the solution {good[-1]:.4f} km/s that puts the apogee at geostationary height; started at 0.5 km/s, the first tangent overshoots past the escape singularity at {DVS:.2f} km/s to {bad[1]:.1f} km/s')
+print('orbit root', good, bad, DVS)
+
 # --- Euler vs RK4 on a circular orbit ---
 R0 = 7000.0; V0 = math.sqrt(MU/R0); T0 = 2*math.pi*math.sqrt(R0**3/MU)
 def fo(t, s):
