@@ -408,6 +408,66 @@ b += text(W/2, H - 30, 'Nominal swing released from 60°. Solid: true deviation 
 b += text(W/2, H - 13, 'Both the deviation and its error grow with time, because the swing period depends on the amplitude.', 11, MUTED)
 svg('pendulum-stm.svg', W, H, b, 'Deviation of a perturbed pendulum from a nominal swing released at 60 degrees, true value versus the prediction of the state transition matrix: for a 2-degree perturbation the two curves almost coincide, for a 10-degree perturbation the prediction drifts away from the truth')
 
+# --- Damped spring: the system, x(t), and the same motion as a path in the state plane ---
+KM, NM = 4.0, 0.5                         # k/m and nu/m
+def spring(t, s): return [s[1], -KM*s[0] - NM*s[1]]
+T = np.linspace(0, 12, 1200)
+sol = solve_ivp(spring, (0, 12), [1.0, 0.0], t_eval=T, rtol=1e-10, atol=1e-12)
+X, V = sol.y
+W, H = 760, 400
+b = text(W/2, 28, 'A damped spring: one motion, two ways of looking at it', 14, FG, weight='600')
+# panel 1: schematic
+wx, gy = 30, 150
+b += line((wx, 70), (wx, 250), FG, 2)
+for yy in range(76, 250, 12): b += line((wx, yy), (wx - 9, yy + 9), MUTED, 1)
+b += line((wx, gy + 100), (230, gy + 100), MUTED, 1)          # floor
+mx0 = 150
+# spring (upper)
+zz = [(wx, gy + 20), (wx + 14, gy + 20)]
+n = 8; L = mx0 - wx - 28
+for j in range(n): zz.append((wx + 14 + L*(j + 0.5)/n, gy + 20 + (10 if j % 2 == 0 else -10)))
+zz += [(mx0 - 14, gy + 20), (mx0, gy + 20)]
+b += poly(zz, S1, 2)
+b += text((wx + mx0)/2, gy + 2, 'k', 13, S1, 'middle', '600', italic=True)
+# damper (lower)
+dy = gy + 62
+b += line((wx, dy), (wx + 38, dy), S2, 2) + f'<path d="M{wx+38},{dy-11} L{wx+70},{dy-11} M{wx+38},{dy+11} L{wx+70},{dy+11} M{wx+38},{dy-11} L{wx+38},{dy+11}" stroke="{S2}" stroke-width="2" fill="none"/>'
+b += line((wx + 56, dy - 8), (wx + 56, dy + 8), S2, 3) + line((wx + 56, dy), (mx0, dy), S2, 2)
+b += text(wx + 54, dy + 30, 'ν', 14, S2, 'middle', '600', italic=True)
+b += f'<rect x="{mx0}" y="{gy}" width="60" height="100" rx="6" fill="#1b2547" stroke="{FG}" stroke-width="1.5"/>' + text(mx0 + 30, gy + 56, 'm', 16, FG, 'middle', '600', italic=True)
+b += line((mx0 + 30, gy - 30), (mx0 + 30, gy - 6), MUTED, 1, ' stroke-dasharray="3 3"')
+b += line((mx0 + 30, gy - 18), (mx0 + 78, gy - 18), FG, 1.5, ' marker-end="url(#aF)"') + text(mx0 + 84, gy - 14, 'x', 13, FG, 'start', '600', italic=True)
+b += text(125, 300, 'm ẍ = −k x − ν ẋ', 13, FG)
+b += text(125, 322, 'state: x₁ = x, x₂ = ẋ', 12, MUTED)
+# panel 2: x(t)
+a2 = Axes(285, 70, 210, 230, (0, 12), (-1.1, 1.1))
+b += a2.frame([0, 4, 8, 12], [-1, 0, 1], xfmt=lambda v: f'{v:g}', yfmt=lambda v: f'{v:g}', xlabel='time t', ylabel='')
+b += text(a2.x0 + a2.w/2, a2.y0 - 12, 'position x₁ against time', 12, FG, 'middle', '600')
+b += line(a2.P(0, 0), a2.P(12, 0), MUTED, 1)
+env = np.exp(-NM*T/2)
+b += poly([a2.P(t, e) for t, e in zip(T[::10], env[::10])], MUTED, 1, ' stroke-dasharray="3 4"') + poly([a2.P(t, -e) for t, e in zip(T[::10], env[::10])], MUTED, 1, ' stroke-dasharray="3 4"')
+b += poly([a2.P(t, x) for t, x in zip(T[::4], X[::4])], S1, 2.2)
+# panel 3: phase plane
+a3 = Axes(545, 70, 190, 230, (-1.1, 1.1), (-2.1, 2.1))
+b += a3.frame([-1, 0, 1], [-2, -1, 0, 1, 2], xfmt=lambda v: f'{v:g}', yfmt=lambda v: f'{v:g}', xlabel='position x₁', ylabel='')
+b += text(a3.x0 + a3.w/2, a3.y0 - 12, 'the state plane', 12, FG, 'middle', '600')
+b += line(a3.P(-1.1, 0), a3.P(1.1, 0), MUTED, 1) + line(a3.P(0, -2.1), a3.P(0, 2.1), MUTED, 1)
+b += f'<text x="{a3.x0 - 30}" y="{a3.y0 + a3.h/2}" fill="{FG}" font-size="11.5" text-anchor="middle" transform="rotate(-90 {a3.x0 - 30} {a3.y0 + a3.h/2})">velocity x₂</text>'
+b += poly([a3.P(x, v) for x, v in zip(X[::3], V[::3])], S3, 2.2)
+# the same instant in both panels
+j = int(np.searchsorted(T, 1.9))
+p2 = a2.P(T[j], X[j]); p3 = a3.P(X[j], V[j])
+b += f'<circle cx="{p2[0]:.1f}" cy="{p2[1]:.1f}" r="5" fill="{SUN}"/>'
+b += line(a3.P(0, 0), p3, SUN, 1.6, ' marker-end="url(#aS)"') + f'<circle cx="{p3[0]:.1f}" cy="{p3[1]:.1f}" r="5" fill="{SUN}"/>'
+b += text(p3[0] + 8, p3[1] - 6, 'x(t)', 12, SUN, 'start', '600')
+b += text(p2[0] + 8, p2[1] + 16, f't = {T[j]:.1f}', 11, SUN, 'start')
+p0 = a3.P(1, 0)
+b += f'<circle cx="{p0[0]:.1f}" cy="{p0[1]:.1f}" r="4" fill="{FG}"/>' + text(p0[0] - 2, p0[1] + 16, 'start', 11, FG, 'end')
+b += text(W/2, H - 34, 'Released from x = 1 at rest, with k/m = 4 and ν/m = 0.5. In the state plane every instant is a single point:', 11, MUTED)
+b += text(W/2, H - 16, 'the oscillation becomes a spiral that winds into the origin, the equilibrium.', 11, MUTED)
+svg('damped-spring.svg', W, H, b, 'A mass on a spring with a damper. Its position against time is an oscillation that dies away; the same motion drawn in the state plane, position against velocity, is a spiral winding into the origin, with each instant a single point, the state vector')
+
+
 # =====================================================================================
 # 03 Stability: phase portraits and the Van der Pol limit cycle
 # =====================================================================================

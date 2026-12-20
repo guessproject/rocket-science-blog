@@ -11,6 +11,7 @@ draft: false
 ---
 
 import { Image } from 'astro:assets';
+import dampedSpring from '../../assets/dynamics/damped-spring.svg';
 import pendulum from '../../assets/dynamics/pendulum.svg';
 import pendulumStm from '../../assets/dynamics/pendulum-stm.svg';
 
@@ -47,6 +48,11 @@ $$
 \qquad\text{or}\qquad
 \dot{\mathbf x} = \mathbf A\,\mathbf x.
 $$
+
+<figure>
+  <Image src={dampedSpring} alt="A mass on a spring with a damper. Its position against time is an oscillation that dies away; the same motion drawn in the state plane, position against velocity, is a spiral winding into the origin, with each instant a single point, the state vector" />
+  <figcaption>The same motion seen in two ways. Against time, the position swings and dies away. In the state plane, each instant is one point $(x_1, x_2)$, and the whole motion is a single curve that spirals into the equilibrium at the origin.</figcaption>
+</figure>
 
 The **state matrix** $\mathbf A$ is the Jacobian $\partial\mathbf f/\partial\mathbf x$, the matrix of partial derivatives of the dynamics. Here it is constant, so the system is **linear time-invariant** (LTI); if its entries changed with time, it would be time-varying.
 
