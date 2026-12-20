@@ -12,6 +12,8 @@ draft: false
 
 import { Image } from 'astro:assets';
 import rootFinding from '../../assets/dynamics/root-finding.svg';
+import bisectionSteps from '../../assets/dynamics/bisection-steps.svg';
+import secantSteps from '../../assets/dynamics/secant-steps.svg';
 import newtonTangents from '../../assets/dynamics/newton-tangents.svg';
 import eulerRk4 from '../../assets/dynamics/euler-rk4.svg';
 import rk45Steps from '../../assets/dynamics/rk45-steps.svg';
@@ -29,6 +31,11 @@ e_n \le \frac{b-a}{2^n}.
 $$
 
 It never fails, but it is slow: about 40 steps for twelve correct digits.
+
+<figure>
+  <Image src={bisectionSteps} alt="Geometric picture of bisection on f(x) = x cubed minus 2x minus 5: starting from the interval 2 to 3, where f(2) is negative and f(3) positive, each step tests the midpoint and keeps the half that still brackets the root, so the interval halves down to 2.09375 to 2.125 after five steps" />
+  <figcaption>Bisection only looks at the sign of $f$ at the midpoint. That is why it cannot fail, and also why it is slow: it ignores how large $f$ is, so each step gains exactly one binary digit.</figcaption>
+</figure>
 
 **Newton's method** replaces $f$ by its tangent line at the current guess and jumps to where the tangent crosses zero:
 
@@ -48,6 +55,11 @@ Near the root the error is roughly squared at every step, $e_{k+1} \approx C e_k
 $$
 x_{k+1} = x_k - f(x_k)\,\frac{x_k - x_{k-1}}{f(x_k) - f(x_{k-1})}.
 $$
+
+<figure>
+  <Image src={secantSteps} alt="Geometric picture of the secant method on f(x) = x cubed minus 2x minus 5: the line through the points at x0 = 3 and x1 = 2.5 crosses the axis at x2 = 2.229, the line through x1 and x2 gives x3 = 2.120, closing in on the root at 2.0946" />
+  <figcaption>The secant through the last two points stands in for Newton's tangent. As the points get closer, the secant gets closer to the tangent.</figcaption>
+</figure>
 
 Its order of convergence is the golden ratio, 1.618: between bisection and Newton.
 

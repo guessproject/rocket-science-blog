@@ -157,6 +157,83 @@ b += text(W/2, H - 14, f'From x₀ = 3: x₁ = {xk[1]:.3f}, x₂ = {xk[2]:.3f}, 
 svg('newton-tangents.svg', W, H, b, f'Geometric picture of Newton\'s method on f(x) = x cubed minus 2x minus 5: from x0 = 3 the tangent to the curve crosses the axis at x1 = {xk[1]:.2f}, the next tangent gives x2 = {xk[2]:.3f}, and the iterates close in on the root at 2.0946')
 print('newton tangents', xk)
 
+# --- Bisection, geometric picture: keep the half where the sign changes ---
+W, H = 640, 534
+ax = Axes(70, 60, 530, 230, (1.9, 3.1), (-4, 18))
+b = text(W/2, 28, 'Bisection: keep the half where f changes sign', 14, FG, weight='600')
+b += ax.frame([2.0, 2.2, 2.4, 2.6, 2.8, 3.0], [0, 5, 10, 15], xfmt=lambda v: f'{v:.1f}', yfmt=lambda v: f'{v:g}', xlabel='', ylabel='f(x)')
+b += line(ax.P(1.9, 0), ax.P(3.1, 0), MUTED, 1.2)
+b += ax.clip('bc') + '<g clip-path="url(#bc)">'
+b += poly([ax.P(x, f(x)) for x in np.linspace(1.9, 3.1, 200)], S1, 2.6)
+b += '</g>'
+lo, hi = 2.0, 3.0
+ivs = [(lo, hi)]
+for _ in range(5):
+    m = (lo + hi)/2
+    if f(lo)*f(m) < 0: hi = m
+    else: lo = m
+    ivs.append((lo, hi))
+for x in (2.0, 3.0):
+    px, py = ax.P(x, f(x)); col = RED if f(x) < 0 else S3
+    b += line((px, ax.Y(0)), (px, py), MUTED, 1, ' stroke-dasharray="2 3"') + f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{col}"/>'
+b += text(ax.X(2.11), ax.Y(-3.0), 'f(2) = −1 &lt; 0', 11.5, RED, 'start', '600')
+b += text(ax.X(3.0) - 10, ax.Y(f(3.0)) + 4, 'f(3) = 16 &gt; 0', 11.5, S3, 'end', '600')
+b += text(ax.X(1.92), ax.Y(15.5), 'f(x) = x³ − 2x − 5', 12.5, S1, 'start', '600')
+# interval strip
+y0 = ax.y0 + ax.h + 50
+b += text(ax.x0 - 10, y0 - 10, 'step', 11, MUTED, 'end')
+for k, (a, c) in enumerate(ivs):
+    y = y0 + 28*k
+    b += text(ax.x0 - 10, y + 4, str(k), 11.5, MUTED, 'end')
+    b += line((ax.X(a), y), (ax.X(c), y), SUN, 5, ' stroke-linecap="round"')
+    if k < len(ivs) - 1:
+        m = (a + c)/2; mx = ax.X(m)
+        col = RED if f(m) < 0 else S3
+        b += f'<circle cx="{mx:.1f}" cy="{y:.1f}" r="4" fill="{col}" stroke="#121a33" stroke-width="1.5"/>'
+    if k < 3: b += text(ax.X(c) + 10, y + 4, f'[{a:g}, {c:g}]', 11, FG, 'start')
+for v in (ROOT,):
+    b += line((ax.X(v), ax.Y(0)), (ax.X(v), y0 + 28*(len(ivs) - 1) + 10), S3, 1, ' stroke-dasharray="4 4"')
+b += f'<circle cx="{ax.X(ROOT):.1f}" cy="{ax.Y(0):.1f}" r="4.5" fill="none" stroke="{S3}" stroke-width="2"/>'
+b += text(ax.X(ROOT) - 8, ax.Y(0) - 10, 'x*', 13, S3, 'end', '600')
+b += text(W/2, H - 34, 'Each bar is the interval still known to contain the root; the dot is its midpoint,', 11, MUTED)
+b += text(W/2, H - 16, f'red where f &lt; 0 and green where f &gt; 0. After 5 steps the root is pinned to [{ivs[-1][0]:g}, {ivs[-1][1]:g}].', 11, MUTED)
+svg('bisection-steps.svg', W, H, b, f'Geometric picture of bisection on f(x) = x cubed minus 2x minus 5, starting from the interval 2 to 3 where f changes sign: each step tests the midpoint and keeps the half that still brackets the root, so the interval halves every time, down to {ivs[-1][0]:g} to {ivs[-1][1]:g} after five steps')
+print('bisection', ivs)
+
+# --- Secant method: the line through the last two guesses ---
+W, H = 640, 430
+ax = Axes(70, 60, 530, 290, (1.6, 3.2), (-6, 20))
+b = text(W/2, 28, 'Secant method: the line through the last two points', 14, FG, weight='600')
+b += ax.frame([1.6, 2.0, 2.4, 2.8, 3.2], [-5, 0, 5, 10, 15, 20], xfmt=lambda v: f'{v:.1f}', yfmt=lambda v: f'{v:g}', xlabel='x', ylabel='f(x)')
+b += line(ax.P(1.6, 0), ax.P(3.2, 0), MUTED, 1.2)
+b += ax.clip('sc') + '<g clip-path="url(#sc)">'
+b += poly([ax.P(x, f(x)) for x in np.linspace(1.6, 3.2, 200)], S1, 2.6)
+xs_ = [3.0, 2.5]
+for _ in range(3): x0, x1 = xs_[-2], xs_[-1]; xs_.append(x1 - f(x1)*(x1 - x0)/(f(x1) - f(x0)))
+for k in range(2):
+    x0, x1, x2 = xs_[k], xs_[k + 1], xs_[k + 2]
+    sl = (f(x1) - f(x0))/(x1 - x0)
+    xa, xb = x2 - 0.12, x0 + 0.06
+    g = lambda x: f(x1) + sl*(x - x1)
+    b += line(ax.P(xa, g(xa)), ax.P(xb, g(xb)), S3, 1.6, ' stroke-dasharray="6 4"' if k else '')
+for x in xs_[:4]:
+    b += line(ax.P(x, 0), ax.P(x, f(x)), MUTED, 1, ' stroke-dasharray="2 3"')
+b += '</g>'
+for k, x in enumerate(xs_[:4]):
+    px, py = ax.P(x, f(x))
+    b += f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{S3}"/>'
+    b += f'<circle cx="{px:.1f}" cy="{ax.Y(0):.1f}" r="3" fill="{FG}"/>'
+    b += text(px + (8 if k == 3 else 0), ax.Y(0) + 20, f'x{"₀₁₂₃"[k]}', 13, FG, 'middle', '600')
+b += f'<circle cx="{ax.X(ROOT):.1f}" cy="{ax.Y(0):.1f}" r="4.5" fill="none" stroke="{S2}" stroke-width="2"/>'
+b += text(ax.X(ROOT) - 14, ax.Y(0) - 12, 'x*', 13, S2, 'middle', '600')
+b += text(ax.X(2.70), ax.Y(5.0), 'line through x₀ and x₁', 11.5, S3, 'start', '600')
+b += text(ax.X(2.04), ax.Y(3.6), 'line through x₁ and x₂', 11.5, S3, 'end', '600')
+b += text(ax.X(1.66), ax.Y(16.5), 'f(x) = x³ − 2x − 5', 12.5, S1, 'start', '600')
+b += text(ax.X(1.66), ax.Y(13.6), 'no derivative: the slope comes from two points', 12, FG, 'start')
+b += text(W/2, H - 14, f'From x₀ = 3 and x₁ = 2.5: x₂ = {xs_[2]:.3f}, x₃ = {xs_[3]:.3f}, x₄ = {xs_[4]:.4f}; the root is x* = 2.0946.', 11, MUTED)
+svg('secant-steps.svg', W, H, b, f'Geometric picture of the secant method on f(x) = x cubed minus 2x minus 5: the line through the points at x0 = 3 and x1 = 2.5 crosses the axis at x2 = {xs_[2]:.3f}, the line through x1 and x2 gives x3 = {xs_[3]:.3f}, closing in on the root at 2.0946')
+print('secant', xs_)
+
 # --- Euler vs RK4 on a circular orbit ---
 R0 = 7000.0; V0 = math.sqrt(MU/R0); T0 = 2*math.pi*math.sqrt(R0**3/MU)
 def fo(t, s):
