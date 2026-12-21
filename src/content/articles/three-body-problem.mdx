@@ -1,12 +1,12 @@
 ---
-title: "Three bodies: Lagrange points, the Jacobi constant and where a spacecraft can go"
-description: "Add a third body and orbits lose their closed-form solution. The circular restricted three-body problem still offers five balance points, one conserved quantity, and a map of where a spacecraft can and cannot go."
+title: "Three Body Problem"
+description: "Add a third body and orbits lose their closed-form solution. The circular restricted three-body problem still offers five balance points, one conserved quantity, a map of where a spacecraft can and cannot go, and the tools used to find its periodic orbits."
 pubDate: 2026-12-19
 topic: astrodynamics
 level: advanced
 inShort: "With two bodies, orbits are ellipses. With three, such as a spacecraft between the Earth and the Moon, there is no general formula. But if the spacecraft is tiny and the Moon moves on a circle, the problem simplifies: seen from a frame turning with the Moon, there are five points where a spacecraft can sit still, the Lagrange points, and one quantity that never changes, the Jacobi constant. That constant draws walls in space that a spacecraft with too little energy can never cross, and tells us when the doors between the Earth, the Moon and deep space open."
 notebook: Astrodynamics/11-Three-Body_Problem.ipynb
-tags: [three-body-problem, cr3bp, lagrange-points, jacobi-constant, zero-velocity-curves, earth-moon]
+tags: [three-body-problem, cr3bp, lagrange-points, jacobi-constant, zero-velocity-curves, earth-moon, periodic-orbits, differential-correction, poincare-maps]
 draft: false
 ---
 
@@ -14,6 +14,22 @@ import { Image } from 'astro:assets';
 import lagrangePoints from '../../assets/three-body/lagrange-points.svg';
 import zeroVelocity from '../../assets/three-body/zero-velocity.svg';
 import periodicOrbit from '../../assets/three-body/periodic-orbit.svg';
+import families3d from '../../assets/three-body/periodic/families-3d.png';
+import continuationFamily from '../../assets/three-body/periodic/continuation-family.png';
+import singleShooting from '../../assets/three-body/periodic/single-shooting.png';
+import multipleShooting from '../../assets/three-body/periodic/multiple-shooting.png';
+import lyapunovShooting from '../../assets/three-body/periodic/lyapunov-single-shooting.png';
+import l1OrbitVideo from '../../assets/three-body/periodic/l1-orbit.mp4';
+import l1OrbitPoster from '../../assets/three-body/periodic/l1-orbit-poster.jpg';
+import poincareSection from '../../assets/three-body/periodic/poincare-section.png';
+import haloHyperplane from '../../assets/three-body/periodic/halo-xz-hyperplane.png';
+import haloMap from '../../assets/three-body/periodic/halo-poincare-xz.png';
+import sixCrossings from '../../assets/three-body/periodic/six-crossings.png';
+import quasiOrbit from '../../assets/three-body/periodic/quasi-periodic-orbit.png';
+import quasiMap from '../../assets/three-body/periodic/quasi-periodic-map.png';
+import chaoticOrbit from '../../assets/three-body/periodic/chaotic-orbit.png';
+import chaoticMap from '../../assets/three-body/periodic/chaotic-map.png';
+import poincareAnalysis from '../../assets/three-body/periodic/poincare-map-analysis.png';
 
 Every orbit in this series so far had one body in charge: the Earth, the Sun, or the Moon, with the others treated as small perturbations. In [Orbiting the Moon](../lunar-orbits/) we saw where that starts to fail: high above the Moon, the Earth's pull is no longer small. Between the Earth and the Moon both matter as much, and we need the **three-body problem**.
 
@@ -121,6 +137,151 @@ The spacecraft swings round the Earth, threads the neck near L1, loops around th
 
 There are whole families of such orbits: Lyapunov and halo orbits around L1 and L2, distant retrograde orbits around the Moon, resonant orbits like this one. NASA JPL keeps an interactive [catalogue of periodic orbits](https://ssd.jpl.nasa.gov/tools/periodic_orbits.html) for the Earth–Moon and other systems.
 
+## Searching for periodic orbits
+
+The orbit above was given to us ready-made. In practice periodic orbits have to be searched for, and the search rests on a few facts about the CR3BP:
+
+- the problem has many **families** of periodic and quasi-periodic orbits;
+- families are usually found by starting from the Lagrange points;
+- each family contains infinitely many orbits that repeat themselves, one blending into the next;
+- next to each periodic orbit there are infinitely many **quasi-periodic** orbits that never close exactly but stay bounded;
+- most periodic and quasi-periodic orbits are unstable.
+
+<figure>
+  <Image src={families3d} alt="Two families of three-dimensional periodic orbits in the Earth-Moon rotating frame: a large blue and white family sweeping around the system, and a pink three-lobed family close to the centre" />
+  <figcaption>Families of three-dimensional periodic orbits in the Earth–Moon rotating frame. Each line is one member of a family.</figcaption>
+</figure>
+
+### Differential correction and shooting
+
+No formula gives the initial state of a periodic orbit. We start from a guess and improve it with **differential correction**: the [state transition matrix](../orbit-state-transition-matrix/) (STM) tells how a small change in a set of **design variables**, such as the initial state or the flight time, changes the end of the trajectory, so we can work out the change that satisfies the **constraints**, typically a position or a velocity at a given time of flight.
+
+Two families of algorithms do this:
+
+- in **single shooting**, one trajectory arc with the right initial state solves a two-point boundary value problem: we keep correcting the initial velocity until the arc ends where we want;
+- in **multiple shooting**, the trajectory is cut into several arcs and all the two-point boundary value problems are solved together, with the extra constraint that each arc starts where the previous one ends.
+
+<figure class="gallery">
+  <div><Image src={singleShooting} alt="Single shooting: from the initial state x(t0), an initial guess trajectory ends at x(t0+T), away from the desired final state; a velocity change at the start gives the converged trajectory that reaches the target" width={420} /><span>Single shooting correction</span></div>
+  <div><Image src={multipleShooting} alt="Multiple shooting: the trajectory is split into arcs, each starting at a node x_i^0 and ending at x_i^f after a time T_i; the ends of the arcs do not yet meet the next nodes" width={420} /><span>Multiple shooting correction</span></div>
+</figure>
+
+Single shooting is simple but struggles when the arc is long or very unstable: a tiny change at the start becomes a huge one at the end. Multiple shooting spreads that sensitivity over shorter arcs, at the price of a bigger system of equations.
+
+### A single-shooting example: Lyapunov orbits
+
+Symmetry makes the search much easier. The CR3BP is symmetric across the $xz$ plane: an orbit that crosses that plane perpendicularly, and does so again half a revolution later, is the mirror image of itself and closes. A planar **Lyapunov orbit** around L1 can then start on the $x$ axis, moving straight up:
+
+$$
+\mathbf{x}_0 = \begin{bmatrix} x_0 & 0 & 0 & 0 & \dot y_0 & 0 \end{bmatrix}.
+$$
+
+The goal is to find the $\dot y_0$ for which the trajectory arrives **perpendicularly** at its next crossing of the $xz$ plane, that is with $\dot x_f = 0$. We integrate until $y = 0$ and read the error $\dot x_f$. Changing $\dot y_0$ moves both the velocity at the crossing and the time of the crossing itself; using the STM elements $\Phi_{ij}$ (with the state ordered $x, y, z, \dot x, \dot y, \dot z$) the first-order correction is
+
+$$
+\delta \dot y_0 = -\,\frac{\dot x_f}{\Phi_{45} - \dfrac{\ddot x_f}{\dot y_f}\,\Phi_{25}}.
+$$
+
+We apply it, integrate again, and stop when $\dot x_f$ is small enough, typically after a handful of iterations.
+
+<figure class="gallery">
+  <div><Image src={lyapunovShooting} alt="Single shooting for a Lyapunov orbit around L1: the initial path, in red, leaves the x axis perpendicularly but comes back at an angle; the final path, in blue, leaves and returns perpendicularly" width={380} /><span>The initial path returns at an angle; the corrected one returns perpendicularly.</span></div>
+  <div><video src={l1OrbitVideo} poster={l1OrbitPoster.src} width="320" autoplay loop muted playsinline controls aria-label="Animation of a periodic orbit around the Earth-Moon L1 point, with the Moon and the Earth-Moon line in view"></video><span>A periodic orbit around Earth–Moon L1.</span></div>
+</figure>
+
+The same technique applies, with small changes, to the families of halo orbits, Lyapunov orbits, distant prograde and retrograde orbits (DPO, DRO) and symmetric resonant orbits.
+
+### Multiple shooting, step by step
+
+For orbits that are very unstable, or have no convenient symmetry, multiple shooting is the more robust choice. One way to set it up:
+
+1. **Start from a guess**: an initial state $(x, y, z, \dot x, \dot y, \dot z)$, a period, the mass ratio $\mu$ and a number of nodes $n$. The guess need not be accurate, only close enough; how close depends on the family, and a halo orbit is generally more sensitive than a Lyapunov orbit.
+2. **Propagate** the initial state for one period.
+3. **Cut** the trajectory into $n$ arcs of equal duration $T/n$; the states at their starts are the nodes $\mathbf{x}_1^0, \dots, \mathbf{x}_n^0$. Some families need more nodes than others to converge.
+4. **Build the free-variable vector** $\mathbf{X}$: the $n$ node states one after the other, followed by the arc duration, $6n+1$ numbers in all. Other choices are possible, depending on the application.
+5. **Propagate every node** for one arc duration, together with its STM.
+6. **Build the constraint vector** $\mathbf{F}(\mathbf{X})$: for each arc, the gap between where it ends, $\mathbf{x}_i^f$, and where the next node starts, $\mathbf{x}_{i+1}^0$, and for the last arc the gap back to the first node, so that the orbit closes. Extra constraints can be added, such as fixing one coordinate of the first node.
+7. **Correct.** The Jacobian $D\mathbf{F}$ of the constraints with respect to the free variables is mostly zeros, with the STMs on the diagonal, identity matrices next to them, and a last column, for the arc duration, filled with the equations of motion. Since there are more free variables than constraints, the update is the smallest change that zeroes the constraints to first order:
+
+$$
+\mathbf{X}^{j+1} = \mathbf{X}^{j} - D\mathbf{F}^{\mathsf T}\left(D\mathbf{F}\,D\mathbf{F}^{\mathsf T}\right)^{-1}\mathbf{F}(\mathbf{X}^{j}).
+$$
+
+Repeat steps 5 to 7 until $\lVert\mathbf{F}\rVert$ is tiny, for example below $10^{-12}$. Give up if $\lVert\mathbf{F}\rVert$ grows past a threshold or after a maximum number of iterations, say 30: the guess was not close enough.
+
+### Continuation: from one orbit to a family
+
+Once one orbit has converged, its neighbours are easy to find. The **continuation method** takes a converged orbit, changes one of its parameters by a small step, the amplitude or the initial $x_0$ or $z_0$ for instance, and uses the old orbit as the guess for the new one. Because the step is small, the correction converges in a few iterations, and step by step it traces the whole family.
+
+There are several targeting schemes. For three-dimensional symmetric orbits such as halos, the initial state is $[x_0,\ 0,\ z_0,\ 0,\ \dot y_0,\ 0]$ and the orbit is closed and symmetric if, at the next crossing of the $xz$ plane,
+
+$$
+\dot x_f = \dot z_f = 0.
+$$
+
+In general $\dot x_f \neq 0$ and $\dot z_f \neq 0$, and we want to remove this error by changing the initial state. The STM over the arc, which over a full period is called the **monodromy matrix**, relates changes in the initial state to changes in the final state; inverting the relevant part of it tells which change of the initial state produces the change we want at the end. As soon as a closed orbit is found, a step is applied to the independent variable, here $z_0$, and the process starts again.
+
+<figure>
+  <Image src={continuationFamily} alt="A family of planar periodic orbits near the Moon obtained by continuation: nested closed curves, from small blue ones to large red ones, each starting from a dot on the same vertical line" />
+  <figcaption>A family obtained by continuation: each dot is the starting state of one member, each step a small move from the previous one.</figcaption>
+</figure>
+
+## Poincaré maps
+
+A trajectory in the CR3BP lives in a six-dimensional state space, hard to picture. A **Poincaré section**, named after Henri Poincaré, is a lower-dimensional subspace, usually a plane that the flow crosses, used to reduce that complexity. Each time the trajectory pierces the plane we keep one point; the collection of those points is the **Poincaré map**. It turns the continuous motion into a discrete-time picture of how the state evolves, projected onto fewer dimensions.
+
+<figure>
+  <Image src={poincareSection} alt="A trajectory crossing a Poincaré section: it pierces the plane at x0 at time t=0 and returns to pierce it again at x_T = P(x0) at time T" width={420} />
+  <figcaption>The map $P$ sends each crossing to the next one. Source: <a href="https://www.esa.int/gsp/ACT/projects/poincare_chaos_classification/">ESA Advanced Concepts Team</a>.</figcaption>
+</figure>
+
+The shape of the map tells what kind of orbit we have.
+
+### Periodic orbits: fixed points
+
+A closed trajectory always pierces the section with exactly the same state, whatever plane we choose. Its map is a set of **fixed points** that never move. Take an L1 northern halo orbit and the $xz$ plane as section:
+
+<figure class="gallery">
+  <div><Image src={haloHyperplane} alt="An L1 northern halo orbit crossing the XZ hyperplane: the orbit pierces the plane twice per revolution, at the two Poincaré map points" width={400} /><span>The halo orbit pierces the $xz$ plane twice per revolution…</span></div>
+  <div><Image src={haloMap} alt="Poincaré map in the X-Z plane with only two points, the two crossings of the halo orbit" width={290} /><span>…and its map is just two points, revolution after revolution.</span></div>
+</figure>
+
+An orbit with more crossings gives more fixed points. This one, a figure-of-eight orbit, crosses the plane six times per revolution; plotting $\dot x$ against $x$ at each crossing gives six points, always the same:
+
+<figure>
+  <Image src={sixCrossings} alt="Top: Poincaré map of x-velocity against x with six numbered points. Bottom: the corresponding figure-of-eight orbit around the central body with its six crossings of the x axis numbered and arrows showing the direction of motion" width={560} />
+  <figcaption>Crossings 2, 3, 5 and 6 happen close to the central body, where the speed is high; 1 and 4 at the far ends of the loops, where the motion is perpendicular to the plane and $\dot x = 0$.</figcaption>
+</figure>
+
+### Quasi-periodic orbits: closed curves
+
+A **quasi-periodic** (or semi-periodic) orbit does not repeat at each revolution, but it drifts in an orderly way, and its pattern closes after a certain number of revolutions. A map can show any subset of the state at the crossing; here is $\dot x$ against $x$ at the $xz$ plane:
+
+<figure class="gallery">
+  <div><Image src={quasiOrbit} alt="A quasi-periodic orbit around the Moon forming a rosette of many overlapping loops" width={420} /><span>A quasi-periodic orbit: a rosette that never quite repeats.</span></div>
+  <div><Image src={quasiMap} alt="Poincaré map of x-velocity against x for the quasi-periodic orbit: the points line up along two closed curves" width={330} /><span>Its crossings fill two closed curves.</span></div>
+</figure>
+
+### Chaotic orbits: scattered points
+
+A **chaotic** orbit never repeats and its behaviour cannot be predicted in the long run. Its crossings follow no pattern at all:
+
+<figure class="gallery">
+  <div><Image src={chaoticOrbit} alt="A chaotic trajectory around the Moon: loops of all sizes and orientations with no regular pattern" width={400} /><span>A chaotic trajectory…</span></div>
+  <div><Image src={chaoticMap} alt="Poincaré map of x-velocity against x for the chaotic trajectory: points scattered with no pattern" width={350} /><span>…and its scattered crossings.</span></div>
+</figure>
+
+### Reading a full map
+
+Putting many trajectories on the same map shows at a glance where order and chaos live. This one uses 100 initial states with $y = z = \dot x = \dot y = \dot z = 0$ and $x$ between $-1$ and $1$, and keeps 150 crossings of the $xz$ plane for each:
+
+<figure>
+  <Image src={poincareAnalysis} alt="Poincaré map of x-velocity against x for 100 trajectories, 150 crossings each: island-shaped closed curves, magnified in two insets, are surrounded by clouds of scattered points" />
+  <figcaption>Island-shaped patterns, magnified in the insets, are quasi-periodic orbits nested around a periodic orbit at their centre; the scattered points around them are chaos.</figcaption>
+</figure>
+
+The islands are where a mission designer looks for orbits that stay put; their centres are the periodic orbits that the shooting methods above converge to.
+
 ## Key takeaways
 
 - The circular restricted three-body problem assumes a massless spacecraft and primaries on circular orbits; in its own units it depends on a single number, $\mu$.
@@ -128,3 +289,5 @@ There are whole families of such orbits: Lyapunov and halo orbits around L1 and 
 - The Jacobi constant $C = 2U - v^2$ is conserved; a larger $C$ means less energy.
 - Zero-velocity curves, $2U = C$, wall off the regions a spacecraft cannot reach; necks open at L1, L2 and L3 as the energy grows.
 - Periodic orbits exist in the turning frame, from halo orbits around L1 and L2 to resonant orbits that loop around both primaries.
+- Periodic orbits are found by differential correction: the state transition matrix tells how to change a guess until the orbit closes. Single shooting corrects one arc, multiple shooting many at once, and continuation steps from one converged orbit to the next to trace a whole family.
+- A Poincaré map keeps one point per crossing of a reference plane: a periodic orbit gives a few fixed points, a quasi-periodic orbit a closed curve, a chaotic orbit a scattered cloud.

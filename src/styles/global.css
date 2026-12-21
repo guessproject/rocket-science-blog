@@ -160,3 +160,7 @@ th, td { border: 1px solid var(--border); padding: .4rem .7rem; }
 /* Dark theme: bold words in light blue, like the navigation links */
 [data-theme='dark'] main :is(strong, b) { color: var(--accent); }
 [data-theme='dark'] .toc strong { color: var(--muted); }
+
+/* Raster figures (screenshots, plots) and short clips */
+.article figure > img, .article figure video { border-radius: 8px; box-shadow: 0 1px 4px #0000002a; }
+.article figure video { max-width: 100%; height: auto; background: #000; }
