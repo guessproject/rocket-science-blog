@@ -14,22 +14,16 @@ import { Image } from 'astro:assets';
 import lagrangePoints from '../../assets/three-body/lagrange-points.svg';
 import zeroVelocity from '../../assets/three-body/zero-velocity.svg';
 import periodicOrbit from '../../assets/three-body/periodic-orbit.svg';
-import families3d from '../../assets/three-body/periodic/families-3d.png';
-import continuationFamily from '../../assets/three-body/periodic/continuation-family.png';
-import singleShooting from '../../assets/three-body/periodic/single-shooting.png';
-import multipleShooting from '../../assets/three-body/periodic/multiple-shooting.png';
-import lyapunovShooting from '../../assets/three-body/periodic/lyapunov-single-shooting.png';
-import l1OrbitVideo from '../../assets/three-body/periodic/l1-orbit.mp4';
-import l1OrbitPoster from '../../assets/three-body/periodic/l1-orbit-poster.jpg';
-import poincareSection from '../../assets/three-body/periodic/poincare-section.png';
-import haloHyperplane from '../../assets/three-body/periodic/halo-xz-hyperplane.png';
-import haloMap from '../../assets/three-body/periodic/halo-poincare-xz.png';
-import sixCrossings from '../../assets/three-body/periodic/six-crossings.png';
-import quasiOrbit from '../../assets/three-body/periodic/quasi-periodic-orbit.png';
-import quasiMap from '../../assets/three-body/periodic/quasi-periodic-map.png';
-import chaoticOrbit from '../../assets/three-body/periodic/chaotic-orbit.png';
-import chaoticMap from '../../assets/three-body/periodic/chaotic-map.png';
-import poincareAnalysis from '../../assets/three-body/periodic/poincare-map-analysis.png';
+import families from '../../assets/three-body/periodic/families.svg';
+import shooting from '../../assets/three-body/periodic/shooting.svg';
+import lyapunovShooting from '../../assets/three-body/periodic/lyapunov-shooting.svg';
+import continuation from '../../assets/three-body/periodic/continuation.svg';
+import poincareSection from '../../assets/three-body/periodic/poincare-section.svg';
+import haloSection from '../../assets/three-body/periodic/halo-section.svg';
+import sixCrossings from '../../assets/three-body/periodic/six-crossings.svg';
+import quasiPeriodic from '../../assets/three-body/periodic/quasi-periodic.svg';
+import chaotic from '../../assets/three-body/periodic/chaotic.svg';
+import poincareMap from '../../assets/three-body/periodic/poincare-map.svg';
 
 Every orbit in this series so far had one body in charge: the Earth, the Sun, or the Moon, with the others treated as small perturbations. In [Orbiting the Moon](../lunar-orbits/) we saw where that starts to fail: high above the Moon, the Earth's pull is no longer small. Between the Earth and the Moon both matter as much, and we need the **three-body problem**.
 
@@ -148,8 +142,8 @@ The orbit above was given to us ready-made. In practice periodic orbits have to 
 - most periodic and quasi-periodic orbits are unstable.
 
 <figure>
-  <Image src={families3d} alt="Two families of three-dimensional periodic orbits in the Earth-Moon rotating frame: a large blue and white family sweeping around the system, and a pink three-lobed family close to the centre" />
-  <figcaption>Families of three-dimensional periodic orbits in the Earth–Moon rotating frame. Each line is one member of a family.</figcaption>
+  <Image src={families} alt="Families of periodic orbits near the Moon in the Earth-Moon rotating frame: the L1 halo family in blue and the L2 halo family in orange, three-dimensional loops that grow out of the plane, and the planar L1 Lyapunov family in green" />
+  <figcaption>Three families computed with the methods below: halo orbits around L1 and L2, and planar Lyapunov orbits around L1.</figcaption>
 </figure>
 
 ### Differential correction and shooting
@@ -161,9 +155,8 @@ Two families of algorithms do this:
 - in **single shooting**, one trajectory arc with the right initial state solves a two-point boundary value problem: we keep correcting the initial velocity until the arc ends where we want;
 - in **multiple shooting**, the trajectory is cut into several arcs and all the two-point boundary value problems are solved together, with the extra constraint that each arc starts where the previous one ends.
 
-<figure class="gallery">
-  <div><Image src={singleShooting} alt="Single shooting: from the initial state x(t0), an initial guess trajectory ends at x(t0+T), away from the desired final state; a velocity change at the start gives the converged trajectory that reaches the target" width={420} /><span>Single shooting correction</span></div>
-  <div><Image src={multipleShooting} alt="Multiple shooting: the trajectory is split into arcs, each starting at a node x_i^0 and ending at x_i^f after a time T_i; the ends of the arcs do not yet meet the next nodes" width={420} /><span>Multiple shooting correction</span></div>
+<figure>
+  <Image src={shooting} alt="Left, single shooting: an initial guess from the starting state misses the target, and a velocity change at the start gives the converged trajectory. Right, multiple shooting: the trajectory is split into arcs that start at nodes, and the gaps between the end of each arc and the next node are closed together" />
 </figure>
 
 Single shooting is simple but struggles when the arc is long or very unstable: a tiny change at the start becomes a huge one at the end. Multiple shooting spreads that sensitivity over shorter arcs, at the price of a bigger system of equations.
@@ -184,9 +177,9 @@ $$
 
 We apply it, integrate again, and stop when $\dot x_f$ is small enough, typically after a handful of iterations.
 
-<figure class="gallery">
-  <div><Image src={lyapunovShooting} alt="Single shooting for a Lyapunov orbit around L1: the initial path, in red, leaves the x axis perpendicularly but comes back at an angle; the final path, in blue, leaves and returns perpendicularly" width={380} /><span>The initial path returns at an angle; the corrected one returns perpendicularly.</span></div>
-  <div><video src={l1OrbitVideo} poster={l1OrbitPoster.src} width="320" autoplay loop muted playsinline controls aria-label="Animation of a periodic orbit around the Earth-Moon L1 point, with the Moon and the Earth-Moon line in view"></video><span>A periodic orbit around Earth–Moon L1.</span></div>
+<figure>
+  <Image src={lyapunovShooting} alt="Single shooting for a Lyapunov orbit around L1: the initial guess, in orange, returns to the x axis at an angle; after the corrections the arc, in green, returns perpendicularly and its mirror image closes the orbit. A table lists the initial velocity and the error at each iteration" />
+  <figcaption>The error drops from about 0.1 to $10^{-14}$ in four corrections: near the solution each step roughly squares it, as in Newton's method.</figcaption>
 </figure>
 
 The same technique applies, with small changes, to the families of halo orbits, Lyapunov orbits, distant prograde and retrograde orbits (DPO, DRO) and symmetric resonant orbits.
@@ -222,8 +215,7 @@ $$
 In general $\dot x_f \neq 0$ and $\dot z_f \neq 0$, and we want to remove this error by changing the initial state. The STM over the arc, which over a full period is called the **monodromy matrix**, relates changes in the initial state to changes in the final state; inverting the relevant part of it tells which change of the initial state produces the change we want at the end. As soon as a closed orbit is found, a step is applied to the independent variable, here $z_0$, and the process starts again.
 
 <figure>
-  <Image src={continuationFamily} alt="A family of planar periodic orbits near the Moon obtained by continuation: nested closed curves, from small blue ones to large red ones, each starting from a dot on the same vertical line" />
-  <figcaption>A family obtained by continuation: each dot is the starting state of one member, each step a small move from the previous one.</figcaption>
+  <Image src={continuation} alt="Planar Lyapunov families around L1 and L2 obtained by continuation: nested closed orbits, from small blue ones near each point to large orange ones, each starting from a dot on the x axis" />
 </figure>
 
 ## Poincaré maps
@@ -231,8 +223,7 @@ In general $\dot x_f \neq 0$ and $\dot z_f \neq 0$, and we want to remove this e
 A trajectory in the CR3BP lives in a six-dimensional state space, hard to picture. A **Poincaré section**, named after Henri Poincaré, is a lower-dimensional subspace, usually a plane that the flow crosses, used to reduce that complexity. Each time the trajectory pierces the plane we keep one point; the collection of those points is the **Poincaré map**. It turns the continuous motion into a discrete-time picture of how the state evolves, projected onto fewer dimensions.
 
 <figure>
-  <Image src={poincareSection} alt="A trajectory crossing a Poincaré section: it pierces the plane at x0 at time t=0 and returns to pierce it again at x_T = P(x0) at time T" width={420} />
-  <figcaption>The map $P$ sends each crossing to the next one. Source: <a href="https://www.esa.int/gsp/ACT/projects/poincare_chaos_classification/">ESA Advanced Concepts Team</a>.</figcaption>
+  <Image src={poincareSection} alt="A Poincaré section: a plane crossed by a trajectory, which leaves it at x0 at time zero and returns to pierce it again at P(x0) after a time T" width={480} />
 </figure>
 
 The shape of the map tells what kind of orbit we have.
@@ -241,43 +232,41 @@ The shape of the map tells what kind of orbit we have.
 
 A closed trajectory always pierces the section with exactly the same state, whatever plane we choose. Its map is a set of **fixed points** that never move. Take an L1 northern halo orbit and the $xz$ plane as section:
 
-<figure class="gallery">
-  <div><Image src={haloHyperplane} alt="An L1 northern halo orbit crossing the XZ hyperplane: the orbit pierces the plane twice per revolution, at the two Poincaré map points" width={400} /><span>The halo orbit pierces the $xz$ plane twice per revolution…</span></div>
-  <div><Image src={haloMap} alt="Poincaré map in the X-Z plane with only two points, the two crossings of the halo orbit" width={290} /><span>…and its map is just two points, revolution after revolution.</span></div>
+<figure>
+  <Image src={haloSection} alt="Left: an L1 northern halo orbit crossing the xz plane twice per revolution. Right: its Poincaré map in x and z, two points that stay the same revolution after revolution" />
 </figure>
 
-An orbit with more crossings gives more fixed points. This one, a figure-of-eight orbit, crosses the plane six times per revolution; plotting $\dot x$ against $x$ at each crossing gives six points, always the same:
+An orbit with more crossings gives more fixed points. The resonant orbit from [Orbits that close](#orbits-that-close) crosses the $x$ axis six times per revolution; plotting $\dot x$ against $x$ at each crossing gives six points, always the same:
 
 <figure>
-  <Image src={sixCrossings} alt="Top: Poincaré map of x-velocity against x with six numbered points. Bottom: the corresponding figure-of-eight orbit around the central body with its six crossings of the x axis numbered and arrows showing the direction of motion" width={560} />
-  <figcaption>Crossings 2, 3, 5 and 6 happen close to the central body, where the speed is high; 1 and 4 at the far ends of the loops, where the motion is perpendicular to the plane and $\dot x = 0$.</figcaption>
+  <Image src={sixCrossings} alt="Top: the periodic Earth-Moon orbit of the article, with its six crossings of the x axis numbered. Bottom: its Poincaré map of x-velocity against x, the same six numbered points at every revolution" />
+  <figcaption>Crossings 1 and 4 are perpendicular to the axis, so $\dot x = 0$; the others come in mirror pairs, 2 and 6, 3 and 5, with opposite $\dot x$.</figcaption>
 </figure>
 
 ### Quasi-periodic orbits: closed curves
 
-A **quasi-periodic** (or semi-periodic) orbit does not repeat at each revolution, but it drifts in an orderly way, and its pattern closes after a certain number of revolutions. A map can show any subset of the state at the crossing; here is $\dot x$ against $x$ at the $xz$ plane:
+A **quasi-periodic** (or semi-periodic) orbit does not repeat at each revolution, but it drifts in an orderly way, and its pattern closes after a certain number of revolutions. A map can show any subset of the state at the crossing; here is $\dot x$ against $x$ at the $xz$ plane for a distant retrograde orbit around the Moon, a stable periodic orbit, after a small push of 0.03 in $\dot x$:
 
-<figure class="gallery">
-  <div><Image src={quasiOrbit} alt="A quasi-periodic orbit around the Moon forming a rosette of many overlapping loops" width={420} /><span>A quasi-periodic orbit: a rosette that never quite repeats.</span></div>
-  <div><Image src={quasiMap} alt="Poincaré map of x-velocity against x for the quasi-periodic orbit: the points line up along two closed curves" width={330} /><span>Its crossings fill two closed curves.</span></div>
+<figure>
+  <Image src={quasiPeriodic} alt="A quasi-periodic orbit around the Moon, a ring of loops that never quite repeats, and its Poincaré map: the crossings fill two small closed curves" />
+  <figcaption>The orbit stays close to the periodic one; its crossings, one curve on each side of the Moon, circle around the two fixed points of the periodic orbit.</figcaption>
 </figure>
 
 ### Chaotic orbits: scattered points
 
-A **chaotic** orbit never repeats and its behaviour cannot be predicted in the long run. Its crossings follow no pattern at all:
+A **chaotic** orbit never repeats and its behaviour cannot be predicted in the long run. This one starts near the Moon with a Jacobi constant of 3.18, just below L1's value, so the neck at L1 is open: it slips through to the Earth, loops around it, and its crossings follow no closed curve:
 
-<figure class="gallery">
-  <div><Image src={chaoticOrbit} alt="A chaotic trajectory around the Moon: loops of all sizes and orientations with no regular pattern" width={400} /><span>A chaotic trajectory…</span></div>
-  <div><Image src={chaoticMap} alt="Poincaré map of x-velocity against x for the chaotic trajectory: points scattered with no pattern" width={350} /><span>…and its scattered crossings.</span></div>
+<figure>
+  <Image src={chaotic} alt="A chaotic orbit that leaves the Moon through the L1 neck and loops irregularly around the Earth, and its Poincaré map: crossings scattered over the plane with no closed curve" />
 </figure>
 
 ### Reading a full map
 
-Putting many trajectories on the same map shows at a glance where order and chaos live. This one uses 100 initial states with $y = z = \dot x = \dot y = \dot z = 0$ and $x$ between $-1$ and $1$, and keeps 150 crossings of the $xz$ plane for each:
+Putting many trajectories on the same map shows at a glance where order and chaos live. This one starts 100 orbits on the $x$ axis around the Moon, all with the same Jacobi constant $C = 3.18$, and keeps up to 150 crossings of the $xz$ plane for each, counting only those moving in the $+y$ direction:
 
 <figure>
-  <Image src={poincareAnalysis} alt="Poincaré map of x-velocity against x for 100 trajectories, 150 crossings each: island-shaped closed curves, magnified in two insets, are surrounded by clouds of scattered points" />
-  <figcaption>Island-shaped patterns, magnified in the insets, are quasi-periodic orbits nested around a periodic orbit at their centre; the scattered points around them are chaos.</figcaption>
+  <Image src={poincareMap} alt="Poincaré map of x-velocity against x for 100 orbits around the Moon with the same Jacobi constant: nested closed curves, the islands, on the Earth side of the Moon, and a sea of scattered points on the far side" />
+  <figcaption>Island-shaped patterns are quasi-periodic orbits nested around a periodic orbit at their centre; the scattered points are chaos. Orbits that hit the Moon or leave through L1 stop early.</figcaption>
 </figure>
 
 The islands are where a mission designer looks for orbits that stay put; their centres are the periodic orbits that the shooting methods above converge to.
